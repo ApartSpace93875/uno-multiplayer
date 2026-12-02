@@ -1,0 +1,15 @@
+{
+  "name": "uno-multiplayer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LAN multiplayer UNO: authoritative Node.js server + render-only client",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/accounts.test.js && node test/engine.test.js && node test/server.e2e.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

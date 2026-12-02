@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* 主界面样式 */
+        .main-menu {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+            position: relative;
+        }
+
+        /* 规则按钮 */
+        .rules-btn {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            padding: 12px 25px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .rules-btn:hover {
+            background: white;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .debug-entry-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            padding: 12px 20px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .debug-entry-btn:hover {
+            background: white;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .debug-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 350px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #ffd700;
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            z-index: 10000;
+            font-size: 13px;
+            cursor: move;
+            user-select: none;
+        }
+
+        .debug-panel.dragging {
+            opacity: 0.9;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .debug-panel h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+            font-size: 16px;
+            border-bottom: 1px solid #ffd700;
+            padding-bottom: 5px;
+        }
+
+        .debug-section {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        .debug-section h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .debug-player-info {
+            margin-bottom: 8px;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        .debug-player-info .player-name {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .debug-card-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .debug-card {
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .debug-card:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .debug-card.red { background: #ff5555; color: white; }
+        .debug-card.yellow { background: #ffaa00; color: #333; }
+        .debug-card.green { background: #55aa55; color: white; }
+        .debug-card.blue { background: #5555ff; color: white; }
+        .debug-card.black { background: #333; color: white; }
+
+        .debug-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .debug-control-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .debug-control-row select,
+        .debug-control-row input {
+            padding: 5px;
+            border-radius: 5px;
+            border: 1px solid #666;
+            background: #333;
+            color: white;
+            font-size: 12px;
+        }
+
+        .debug-control-row select {
+            flex: 1;
+        }
+
+        .debug-control-row input {
+            width: 60px;
+        }
+
+        .debug-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .debug-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .debug-btn.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .debug-btn.warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .debug-btn.danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .debug-btn.success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .debug-toggle {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 10001;
+            padding: 8px 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .debug-state-display {
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        .debug-state-display .label {
+            color: #667eea;
+        }
+
+        .debug-state-display .value {
+            color: #ffd700;
+        }
+
+        /* 规则弹窗样式 */
+        .rules-content {
+            max-width: 550px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .rules-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .rules-tab {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            background: #e0e0e0;
+            color: #666;
+            transition: all 0.3s ease;
+        }
+
+        .rules-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .rules-tab:hover {
+            background: #d0d0d0;
+        }
+
+        .rules-tab.active:hover {
+            background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+        }
+
+        .rules-body {
+            text-align: left;
+        }
+
+        .rules-body h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        .rule-section {
+            margin-bottom: 18px;
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .rule-section h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .rule-section ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .rule-section li {
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .rule-section strong {
+            color: #e74c3c;
+        }
+
+        .game-title {
+            font-size: 80px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            letter-spacing: 10px;
+            animation: titleGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { text-shadow: 0 0 20px rgba(255,255,255,0.5), 0 0 40px rgba(255,215,0,0.3); }
+            50% { text-shadow: 0 0 40px rgba(255,255,255,0.8), 0 0 80px rgba(255,215,0,0.6); }
+        }
+
+        .mode-selection {
+            display: flex;
+            gap: 40px;
+        }
+
+        .mode-card {
+            width: 300px;
+            height: 400px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .mode-card:hover {
+            transform: translateY(-15px) scale(1.05);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+
+        .mode-icon {
+            font-size: 100px;
+            margin-top: 20px;
+        }
+
+        .mode-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .mode-desc {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            line-height: 1.6;
+            padding: 0 10px;
+        }
+
+        .mode-btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .classic-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .happy-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+            color: white;
+        }
+
+        /* 游戏容器 */
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+        }
+
+        .game-container.show {
+            display: flex !important;
+        }
+
+        .main-menu.hide {
+            display: none !important;
+        }
+
+        /* 返回按钮 */
+        .back-btn {
+            padding: 6px 15px;
+            background: rgba(255,255,255,0.9);
+            border: none;
+            border-radius: 15px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .back-btn:hover {
+            background: white;
+            transform: scale(1.05);
+        }
+
+        /* 顶部信息栏 */
+        .top-bar {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 15px;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            position: relative;
+            gap: 15px;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .top-bar-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .info-label {
+            color: #666;
+        }
+
+        .penalty-indicator {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 13px;
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .penalty-base {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .penalty-joker {
+            background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+        }
+
+        .mode-tag {
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .mode-tag.classic {
+            background: #4CAF50;
+        }
+
+        .mode-tag.happy {
+            background: #ff6b6b;
+        }
+
+        .color-indicator {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .color-red { background: #ff5555; }
+        .color-yellow { background: #ffaa00; }
+        .color-green { background: #55aa55; }
+        .color-blue { background: #5555ff; }
+        .color-black { background: #333; }
+
+        .turn-indicator {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .turn-player {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .turn-ai {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .message-area {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            max-width: 400px;
+        }
+
+        .message-area.error {
+            color: #e74c3c;
+            animation: shake 0.5s ease;
+        }
+
+        .message-area.success {
+            color: #27ae60;
+        }
+
+        .message-area.warning {
+            color: #f39c12;
+        }
+
+        .message-area.error {
+            color: #e74c3c;
+            animation: shake 0.5s ease;
+        }
+
+        .message-area.success {
+            color: #27ae60;
+        }
+
+        .message-area.warning {
+            color: #f39c12;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            animation: none;
+        }
+
+        /* 游戏区域 */
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 5px 8px;
+            gap: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .turn-arrows {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .turn-arrow-circle {
+            opacity: 0;
+            transition: opacity 0.3s ease, stroke 0.3s ease;
+        }
+
+        .turn-arrow-circle.active {
+            opacity: 1;
+        }
+
+        .turn-arrow-triangle {
+            opacity: 0;
+            transition: transform 0.5s ease-in-out, opacity 0.3s ease, fill 0.3s ease;
+            filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
+            transform-origin: 500px 325px;
+        }
+
+        .turn-arrow-triangle.active {
+            opacity: 1;
+        }
+
+        .turn-arrow-color {
+            transition: fill 0.3s ease;
+        }
+
+        @keyframes countdownPulse {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .top-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+            min-height: 90px;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .middle-area {
+            display: grid;
+            grid-template-columns: minmax(150px, 1.2fr) minmax(200px, 1.5fr) minmax(150px, 1.2fr);
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .left-area {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            overflow: hidden;
+            padding-left: 5px;
+        }
+
+        .right-area {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            overflow: hidden;
+            padding-right: 5px;
+        }
+
+        .center-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            padding: 5px 0;
+        }
+
+        .center-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .deck-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-top: 5px;
+        }
+
+        /* AI区域 */
+        .ai-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            padding: 15px;
+        }
+
+        .ai-player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .ai-player.active {
+            background: rgba(255, 215, 0, 0.15);
+            border-radius: 10px;
+        }
+
+        .ai-player.active .ai-name {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .ai-name {
+            background: rgba(255,255,255,0.9);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #555;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .ai-cards {
+            display: flex;
+            gap: -15px;
+            position: relative;
+            height: 120px;
+        }
+
+        .ai-cards.skipped-overlay::after {
+            content: '⊘';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: rgba(255, 0, 0, 0.6);
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            z-index: 100;
+            pointer-events: none;
+            animation: banPulse 1s ease-in-out infinite;
+        }
+
+        #ai1Cards {
+            display: flex;
+            gap: 5px;
+            flex-wrap: nowrap;
+            justify-content: center;
+            height: auto;
+            max-width: 1200px;
+            min-height: 80px;
+            overflow: hidden;
+        }
+
+        .teammate-player #ai1Cards {
+            display: flex;
+            gap: 5px;
+            flex-wrap: nowrap;
+            justify-content: center;
+            height: auto;
+            max-width: 1200px;
+            overflow: hidden;
+        }
+
+        .ai-card {
+            width: 50px;
+            height: 75px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 8px;
+            border: 2px solid #ffd700;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: -22px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .ai-card:first-child {
+            margin-left: 0;
+        }
+
+        .ai-card::before {
+            content: '';
+            width: 35px;
+            height: 52px;
+            border: 2px solid #ffd700;
+            border-radius: 5px;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 5px,
+                rgba(255,215,0,0.1) 5px,
+                rgba(255,215,0,0.1) 10px
+            );
+        }
+
+        .ai-card-count {
+            position: absolute;
+            top: 53px;
+            right: -6px;
+            background: #e74c3c;
+            color: white;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        .teammate-section {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+
+        .teammate-player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .teammate-player.active {
+            background: rgba(255, 215, 0, 0.15);
+            border-radius: 10px;
+        }
+
+        .teammate-player.active .teammate-name {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .teammate-name {
+            background: rgba(76, 175, 80, 0.9);
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .teammate-cards {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1000px;
+            min-height: 60px;
+            position: relative;
+        }
+
+        .teammate-cards.skipped-overlay::after {
+            content: '⊘';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: rgba(255, 0, 0, 0.6);
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            z-index: 100;
+            pointer-events: none;
+            animation: banPulse 1s ease-in-out infinite;
+        }
+
+        .teammate-card {
+            width: 55px;
+            height: 80px;
+            border-radius: 8px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+
+        .teammate-card.red { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%); }
+        .teammate-card.yellow { background: linear-gradient(135deg, #ffd93d 0%, #ffcc00 100%); color: #333; }
+        .teammate-card.green { background: linear-gradient(135deg, #6bcb77 0%, #4CAF50 100%); }
+        .teammate-card.blue { background: linear-gradient(135deg, #4d96ff 0%, #2196F3 100%); }
+        .teammate-card.black { background: linear-gradient(135deg, #2c3e50 0%, #1a1a2e 100%); }
+
+        .team-tag {
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            background: #2196F3;
+        }
+
+        /* 中央游戏区 */
+        .center-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+        }
+
+        .deck-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .deck-label {
+            color: white;
+            font-size: 13px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .draw-pile, .discard-pile {
+            width: 90px;
+            height: 135px;
+            border-radius: 12px;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .draw-pile {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 3px solid #ffd700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .draw-pile:hover:not(:disabled) {
+            transform: translateY(-8px) rotate(-3deg);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .draw-pile::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 65px;
+            height: 95px;
+            border: 3px solid #ffd700;
+            border-radius: 8px;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 6px,
+                rgba(255,215,0,0.15) 6px,
+                rgba(255,215,0,0.15) 12px
+            );
+        }
+
+        .draw-pile::after {
+            content: 'UNO';
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ffd700;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+
+        .discard-pile {
+            background: transparent;
+            perspective: 1000px;
+        }
+
+        /* 玩家区域 */
+        .player-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .player-section.active {
+            background: rgba(255, 215, 0, 0.25);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4), inset 0 0 20px rgba(255, 215, 0, 0.1);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .player-name {
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .player-name.active {
+            color: #ffd700;
+            animation: glow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 5px #ffd700, 0 0 10px #ffd700; }
+            50% { text-shadow: 0 0 20px #ffd700, 0 0 30px #ffd700; }
+        }
+
+        @keyframes banPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8; }
+        }
+
+        .player-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .player-cards {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            min-height: 130px;
+            padding: 8px;
+            position: relative;
+        }
+
+        .player-cards.skipped-overlay::after {
+            content: '⊘';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 80px;
+            color: rgba(255, 0, 0, 0.6);
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            z-index: 100;
+            pointer-events: none;
+            animation: banPulse 1s ease-in-out infinite;
+        }
+
+        /* 卡牌样式 */
+        .card {
+            width: 75px;
+            height: 115px;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-15px) scale(1.08);
+            z-index: 10;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+        }
+
+        .card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .card.disabled:hover {
+            transform: none;
+            z-index: auto;
+        }
+
+        .card.red { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%); }
+        .card.yellow { background: linear-gradient(135deg, #ffd93d 0%, #ffcc00 100%); }
+        .card.green { background: linear-gradient(135deg, #6bcb77 0%, #4CAF50 100%); }
+        .card.blue { background: linear-gradient(135deg, #4d96ff 0%, #2196F3 100%); }
+        .card.black { background: linear-gradient(135deg, #2c3e50 0%, #1a1a2e 100%); }
+
+        .card-inner {
+            width: 67px;
+            height: 107px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .card-corner {
+            position: absolute;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .card-corner.top-left { top: 4px; left: 6px; }
+        .card-corner.bottom-right { bottom: 4px; right: 6px; transform: rotate(180deg); }
+
+        .card-center {
+            font-size: 36px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card-center.symbol {
+            font-size: 30px;
+        }
+
+        .card-center.large {
+            font-size: 28px;
+        }
+
+        .card.black .card-center {
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcb77, #4d96ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .joker-icon {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 16px;
+        }
+
+        .dump-icon {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wild-indicator {
+            position: absolute;
+            bottom: 8px;
+            width: 45px;
+            height: 6px;
+            border-radius: 3px;
+            background: white;
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            transform: scale(0.8);
+            transition: all 0.3s ease;
+            max-width: 450px;
+            width: 90%;
+        }
+
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            color: #333;
+        }
+
+        .modal-text {
+            font-size: 15px;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .color-options {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .color-option {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border: 4px solid white;
+        }
+
+        .color-option:hover {
+            transform: scale(1.15);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .color-option.red { background: #ff5555; }
+        .color-option.yellow { background: #ffaa00; }
+        .color-option.green { background: #55aa55; }
+        .color-option.blue { background: #5555ff; }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .button-group .btn {
+            padding: 10px 25px;
+            font-size: 15px;
+        }
+
+        /* 胜利弹窗 */
+        .victory-modal .modal-content {
+            padding: 40px;
+        }
+
+        .victory-title {
+            font-size: 42px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .victory-message {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 25px;
+        }
+
+        /* 隐藏元素 */
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 1200px) {
+            .mode-selection {
+                flex-direction: column;
+                gap: 20px;
+            }
+            .mode-card {
+                width: 260px;
+                height: 350px;
+            }
+            .game-title {
+                font-size: 50px;
+            }
+            .card {
+                width: 65px;
+                height: 100px;
+            }
+            .card-center {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 主界面 -->
+    <div class="main-menu" id="mainMenu">
+        <div class="game-title">UNO</div>
+        <div class="mode-selection">
+            <div class="mode-card" onclick="game.showModeSubmenu('classic')">
+                <div class="mode-icon">🎴</div>
+                <div class="mode-title">经典模式</div>
+                <div class="mode-desc">
+                    原汁原味的UNO体验<br>
+                    包含：数字牌、跳过、反转<br>
+                    +2、+4、万能变色<br>
+                    支持+4质疑规则
+                </div>
+                <button class="mode-btn classic-btn">选择玩法</button>
+            </div>
+            <div class="mode-card" onclick="game.showModeSubmenu('happy')">
+                <div class="mode-icon">🎪</div>
+                <div class="mode-title">欢乐场模式</div>
+                <div class="mode-desc">
+                    刺激升级的欢乐玩法<br>
+                    新增：小丑盒🤡、同色全出⇊<br>
+                    惩罚池系统：+2/+4/小丑叠加<br>
+                    更多策略，更多欢乐！
+                </div>
+                <button class="mode-btn happy-btn">选择玩法</button>
+            </div>
+        </div>
+        
+        <!-- 规则按钮 -->
+        <button class="rules-btn" onclick="game.showRules()">📜 游戏规则</button>
+        
+        <!-- 调试模式入口 -->
+        <button class="debug-entry-btn" onclick="game.showDebugLogin()">🔧</button>
+    </div>
+
+    <!-- 调试模式密码输入 -->
+    <div class="modal-overlay" id="debugLoginModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-title">🔧 调试模式</div>
+            <div style="margin-bottom: 20px;">
+                <input type="password" id="debugPassword" placeholder="输入调试密码" style="width: 100%; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 10px;">
+                <div id="debugLoginError" style="color: #e74c3c; font-size: 14px; display: none;">密码错误</div>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="game.verifyDebugPassword()">进入</button>
+                <button class="btn btn-secondary" onclick="game.hideDebugLogin()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 玩法选择弹窗 -->
+    <div class="modal-overlay" id="submenuModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-title" id="submenuTitle">选择玩法</div>
+            <div class="button-group" style="flex-direction: column; gap: 15px;">
+                <button class="btn btn-primary" id="submenuSingleBtn" style="padding: 15px 30px; font-size: 16px;" onclick="game.startMode('single')">
+                    👤 单人模式
+                </button>
+                <button class="btn btn-warning" id="submenu2v2Btn" style="padding: 15px 30px; font-size: 16px;" onclick="game.startMode('2v2')">
+                    ⚔️ 2v2对战
+                </button>
+                <button class="btn btn-secondary" onclick="game.hideSubmenu()" style="padding: 10px 25px;">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div class="game-container" id="gameContainer">
+        <!-- 顶部信息栏 -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <button class="back-btn" onclick="game.backToMenu()">← 大厅</button>
+                <div class="game-info">
+                    <span id="modeTag" class="mode-tag classic">经典模式</span>
+                    <div class="info-item hidden" id="penaltyInfo">
+                        <span class="info-label">基础惩罚:</span>
+                        <span id="basePenalty" class="penalty-indicator penalty-base">+0</span>
+                    </div>
+                    <div class="info-item hidden" id="jokerInfo">
+                        <span class="info-label">小丑层数:</span>
+                        <span id="jokerStack" class="penalty-indicator penalty-joker">×0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="top-bar-center">
+                <span id="playStatusText" style="font-size: 13px; font-weight: bold; color: #888;">等待出牌</span>
+            </div>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div class="game-area">
+            <!-- 电脑2（正上） -->
+            <div class="top-area">
+                <div class="ai-player" id="ai1">
+                    <div class="ai-name">电脑 2</div>
+                    <div class="ai-cards" id="ai1Cards"></div>
+                </div>
+            </div>
+
+            <!-- 中间行：电脑1（左）、中央游戏区（中）、电脑3（右） -->
+            <div class="middle-area">
+                <div class="left-area">
+                    <div class="ai-player" id="ai0">
+                        <div class="ai-name">电脑 1</div>
+                        <div class="ai-cards" id="ai0Cards"></div>
+                    </div>
+                </div>
+                <div class="center-area">
+                    <div class="center-content">
+                        <div class="deck-row">
+                            <div class="deck-area">
+                                <div class="deck-label">抽牌堆</div>
+                                <div class="draw-pile" id="drawPile" onclick="game.playerDraw()"></div>
+                                <div class="deck-label" id="deckCount">剩余: 79</div>
+                            </div>
+                            <div class="deck-area">
+                                <div class="deck-label">弃牌堆</div>
+                                <div class="discard-pile" id="discardPile"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="right-area">
+                    <div class="ai-player" id="ai2">
+                        <div class="ai-name">电脑 3</div>
+                        <div class="ai-cards" id="ai2Cards"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩家区域（正下） -->
+            <div class="player-section">
+                <div class="player-header">
+                    <span class="player-name active" id="playerName">玩家 (你)</span>
+                    <span class="team-tag hidden" id="teamTag">队伍A</span>
+                </div>
+                <div class="player-cards" id="playerCards"></div>
+            </div>
+
+            <!-- 出牌指示箭头 -->
+            <svg class="turn-arrows" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <filter id="glow">
+                        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                        <feMerge>
+                            <feMergeNode in="coloredBlur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+                <!-- 圆环（包含抽牌堆和弃牌堆） -->
+                <circle id="turnArrowCircle" class="turn-arrow-circle" cx="500" cy="325" r="140" fill="none" stroke="#ff0000" stroke-width="3" filter="url(#glow)" />
+                <!-- 小三角形指示器（贴合圆环外侧） -->
+                <polygon id="turnArrowTriangle" class="turn-arrow-triangle" points="500,170 486,185 514,185" fill="#ff0000" filter="url(#glow)" />
+            </svg>
+        </div>
+    </div>
+
+    <!-- 规则说明弹窗 -->
+    <div class="modal-overlay" id="rulesModal">
+        <div class="modal-content rules-content">
+            <div class="modal-title">📜 游戏规则</div>
+            <div class="rules-tabs">
+                <button class="rules-tab active" onclick="game.switchRulesTab('classic')">经典模式</button>
+                <button class="rules-tab" onclick="game.switchRulesTab('happy')">欢乐场模式</button>
+            </div>
+            <div class="rules-body" id="classicRules">
+                <h3>🎴 经典模式规则</h3>
+                <div class="rule-section">
+                    <h4>基础规则</h4>
+                    <ul>
+                        <li>2-4人对战，初始每人7张牌</li>
+                        <li>最先出完所有手牌者获胜</li>
+                        <li>出牌需匹配颜色、数字或功能</li>
+                        <li>万能牌（黑色）可随时打出</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>功能牌说明</h4>
+                    <ul>
+                        <li><strong>⊘ 跳过：</strong>跳过下家回合</li>
+                        <li><strong>⇄ 反转：</strong>改变出牌方向</li>
+                        <li><strong>+2：</strong>下家抽2张并跳过</li>
+                        <li><strong>★ 变色：</strong>改变当前颜色</li>
+                        <li><strong>+4 变色：</strong>改变颜色，下家抽4张</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>+4质疑规则</h4>
+                    <ul>
+                        <li>被+4的玩家可选择质疑</li>
+                        <li>质疑成功：出+4者自摸4张</li>
+                        <li>质疑失败：质疑者摸6张</li>
+                        <li>不质疑：接受4张惩罚</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="rules-body hidden" id="happyRules">
+                <h3>🎪 欢乐场模式规则</h3>
+                <div class="rule-section">
+                    <h4>包含全部经典规则</h4>
+                    <ul>
+                        <li>基础出牌规则与经典模式相同</li>
+                        <li>新增特殊卡牌和惩罚池系统</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>🤡 小丑盒（黑色万能牌）</h4>
+                    <ul>
+                        <li>可随时打出，不受颜色限制</li>
+                        <li>效果：小丑层数+1</li>
+                        <li>有+2/+4惩罚时不能出小丑盒</li>
+                        <li>每层小丑结算时额外+3张罚牌</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>⇊ 同色全出牌（彩色）</h4>
+                    <ul>
+                        <li>必须与当前颜色一致才能出</li>
+                        <li>效果：自动打出所有同色手牌</li>
+                        <li>有+2/+4惩罚时不能出</li>
+                        <li>后接：同色牌或任意颜色同色全出</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>惩罚池系统</h4>
+                    <ul>
+                        <li><strong>基础惩罚：</strong>+2/+4累加的数值</li>
+                        <li><strong>小丑惩罚：</strong>层数×3张</li>
+                        <li><strong>总惩罚：</strong>基础+小丑惩罚</li>
+                        <li>无法接惩罚时自动结算</li>
+                        <li>接不住惩罚则抽完全部罚牌</li>
+                    </ul>
+                </div>
+                <div class="rule-section">
+                    <h4>叠加规则</h4>
+                    <ul>
+                        <li>+2 后面可接 +2 或 +4</li>
+                        <li>+4 后面只能接 +4</li>
+                        <li>小丑盒后可接 +2/+4/小丑盒</li>
+                        <li>同色全出后可接同色牌或任意同色全出</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="button-group" style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="game.hideRules()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 摸牌提示弹窗 -->
+    <div class="modal-overlay" id="drawCardModal">
+        <div class="modal-content">
+            <div class="modal-title">抽到可出的牌</div>
+            <div class="modal-text">你抽到了一张可以打出的牌，请选择：</div>
+            <div id="drawnCardDisplay" style="margin-bottom: 20px; display: flex; justify-content: center;"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="game.playDrawnCard()">打出</button>
+                <button class="btn btn-secondary" onclick="game.keepDrawnCard()">保留</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 颜色选择弹窗 -->
+    <div class="modal-overlay" id="colorModal">
+        <div class="modal-content">
+            <div class="modal-title">选择颜色</div>
+            <div class="color-options">
+                <div class="color-option red" onclick="game.selectColor('red')"></div>
+                <div class="color-option yellow" onclick="game.selectColor('yellow')"></div>
+                <div class="color-option green" onclick="game.selectColor('green')"></div>
+                <div class="color-option blue" onclick="game.selectColor('blue')"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- +4质疑弹窗（经典模式） -->
+    <div class="modal-overlay" id="challengeModal">
+        <div class="modal-content">
+            <div class="modal-title">🎯 质疑 +4?</div>
+            <div class="modal-text">
+                <span id="challengeText">电脑 对你使用了+4牌！</span><br><br>
+                ✅ 质疑成功：对方自摸4张，你正常行动<br>
+                ❌ 质疑失败：你摸6张并跳过回合<br>
+                🔄 不质疑：你摸4张并跳过回合
+            </div>
+            <div class="button-group">
+                <button class="btn btn-warning" onclick="game.challengeWildFour(true)">质疑</button>
+                <button class="btn btn-secondary" onclick="game.challengeWildFour(false)">不质疑</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- +4质疑弹窗（欢乐场模式） -->
+    <div class="modal-overlay" id="challengeModalHappy">
+        <div class="modal-content">
+            <div class="modal-title">🎯 质疑 +4?</div>
+            <div class="modal-text">
+                <span id="challengeTextHappy">电脑 对你使用了+4牌！</span><br><br>
+                ✅ 质疑成功：对方自摸4张，惩罚清零你正常行动<br>
+                ❌ 质疑失败：你摸6张并跳过回合<br>
+                🔄 不质疑：你摸4张并跳过回合<br><br>
+                <strong>注意：只有第一张+4可以质疑！</strong>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-warning" onclick="game.challengeWildFourHappy(true)">质疑</button>
+                <button class="btn btn-secondary" onclick="game.challengeWildFourHappy(false)">不质疑</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 同色全出确认弹窗（欢乐场） -->
+    <div class="modal-overlay" id="dumpConfirmModal">
+        <div class="modal-content">
+            <div class="modal-title">🌈 同色全出!</div>
+            <div class="modal-text" id="dumpText">你将打出所有红色牌</div>
+            <div id="dumpCardsPreview" style="margin-bottom: 20px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="game.confirmDump()">确认打出</button>
+                <button class="btn btn-secondary" onclick="game.cancelDump()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 调试面板 -->
+    <div class="debug-panel" id="debugPanel" style="display: none;">
+        <h3>🔧 调试模式</h3>
+        
+        <div class="debug-section">
+            <h4>游戏状态</h4>
+            <div class="debug-state-display" id="debugStateDisplay"></div>
+        </div>
+
+        <div class="debug-section">
+            <h4>玩家手牌</h4>
+            <div id="debugPlayerHands"></div>
+        </div>
+
+        <div class="debug-section">
+            <h4>控制出牌</h4>
+            <div class="debug-controls">
+                <div class="debug-control-row">
+                    <select id="debugPlayerSelect"></select>
+                    <select id="debugCardSelect"></select>
+                </div>
+                <div class="debug-control-row">
+                    <button class="debug-btn success" onclick="game.debugPlaySelectedCard()">出牌</button>
+                    <button class="debug-btn warning" onclick="game.debugSkipTurn()">跳过回合</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="debug-section">
+            <h4>控制摸牌</h4>
+            <div class="debug-controls">
+                <div class="debug-control-row">
+                    <select id="debugDrawPlayerSelect"></select>
+                    <input type="number" id="debugDrawCount" value="1" min="1" max="20">
+                    <button class="debug-btn primary" onclick="game.debugDrawCards()">从牌堆摸牌</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="debug-section">
+            <h4>指定摸牌（不受牌堆限制）</h4>
+            <div class="debug-controls">
+                <div class="debug-control-row">
+                    <select id="debugSpecDrawPlayerSelect"></select>
+                </div>
+                <div class="debug-control-row">
+                    <select id="debugSpecColorSelect">
+                        <option value="red">红色</option>
+                        <option value="yellow">黄色</option>
+                        <option value="green">绿色</option>
+                        <option value="blue">蓝色</option>
+                        <option value="black">黑色</option>
+                    </select>
+                    <select id="debugSpecTypeSelect">
+                        <option value="number">数字牌</option>
+                        <option value="skip">跳过</option>
+                        <option value="reverse">反转</option>
+                        <option value="draw2">+2</option>
+                        <option value="wild">变色</option>
+                        <option value="wild4">+4</option>
+                        <option value="jokerBox">小丑盒</option>
+                        <option value="sameColorDump">同色全出</option>
+                    </select>
+                </div>
+                <div class="debug-control-row">
+                    <select id="debugSpecNumberSelect">
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                        <option value="9">9</option>
+                    </select>
+                    <button class="debug-btn success" onclick="game.debugDrawSpecificCard()">创建并给牌</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="debug-section">
+            <h4>游戏控制</h4>
+            <div class="debug-controls">
+                <div class="debug-control-row">
+                    <button class="debug-btn primary" onclick="game.debugNextPlayer()">下家</button>
+                    <button class="debug-btn primary" onclick="game.debugPrevPlayer()">上家</button>
+                </div>
+                <div class="debug-control-row">
+                    <button class="debug-btn danger" onclick="game.debugEndGame()">结束游戏</button>
+                    <button class="debug-btn warning" onclick="game.debugToggleAI()">切换AI</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 胜利弹窗 -->
+    <div class="modal-overlay victory-modal" id="victoryModal">
+        <div class="modal-content">
+            <div class="victory-title" id="victoryTitle">🎉 胜利!</div>
+            <div class="victory-message" id="victoryMessage">恭喜你赢得了比赛！</div>
+            <button class="btn btn-primary" onclick="game.restart()" style="font-size: 16px; padding: 12px 35px;">再来一局</button>
+            <button class="btn btn-secondary" onclick="game.backToMenu()" style="font-size: 16px; padding: 12px 35px; margin-top: 10px;">返回大厅</button>
+        </div>
+    </div>
+
+    <script>
+        // 卡牌类型定义
+        const CARD_TYPES = {
+            NUMBER: 'number',
+            SKIP: 'skip',
+            REVERSE: 'reverse',
+            DRAW_TWO: 'draw2',
+            WILD: 'wild',
+            WILD_DRAW_FOUR: 'wild4',
+            JOKER_BOX: 'jokerBox',
+            SAME_COLOR_DUMP: 'sameColorDump'
+        };
+
+        const COLORS = ['red', 'yellow', 'green', 'blue'];
+        const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+        // 卡牌类
+        class Card {
+            constructor(color, type, value = null) {
+                this.color = color;
+                this.type = type;
+                this.value = value;
+                this.id = Math.random().toString(36).substr(2, 9);
+                this.displayColor = color;
+            }
+
+            getDisplayText() {
+                switch(this.type) {
+                    case CARD_TYPES.NUMBER: return this.value.toString();
+                    case CARD_TYPES.SKIP: return '⊘';
+                    case CARD_TYPES.REVERSE: return '⇄';
+                    case CARD_TYPES.DRAW_TWO: return '+2';
+                    case CARD_TYPES.WILD: return '★';
+                    case CARD_TYPES.WILD_DRAW_FOUR: return '+4';
+                    case CARD_TYPES.JOKER_BOX: return '🤡';
+                    case CARD_TYPES.SAME_COLOR_DUMP: return '⇊';
+                    default: return '';
+                }
+            }
+
+            getSymbol() {
+                switch(this.type) {
+                    case CARD_TYPES.SKIP: return '&#x2298;';
+                    case CARD_TYPES.REVERSE: return '&#x21c4;';
+                    case CARD_TYPES.SAME_COLOR_DUMP: return '&#x21ca;';
+                    default: return this.getDisplayText();
+                }
+            }
+
+            isPlayable(topCard, currentColor, gameMode, basePenalty = 0, jokerStack = 0) {
+                if (gameMode === 'happy' || gameMode === 'happy2v2') {
+                    if (this.type === CARD_TYPES.JOKER_BOX) {
+                        if (basePenalty > 0) return false;
+                        return true;
+                    }
+                    
+                    if (this.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                        if (basePenalty > 0) return false;
+                        return this.color === currentColor;
+                    }
+                    
+                    if (this.color === 'black' && this.type !== CARD_TYPES.JOKER_BOX) return true;
+                    
+                    // 只有基础惩罚存在时才限制可出牌范围
+                    if (basePenalty > 0) {
+                        if (topCard.type === CARD_TYPES.DRAW_TWO) {
+                            return this.type === CARD_TYPES.DRAW_TWO || 
+                                   this.type === CARD_TYPES.WILD_DRAW_FOUR;
+                        }
+                        if (topCard.type === CARD_TYPES.WILD_DRAW_FOUR) {
+                            return this.type === CARD_TYPES.WILD_DRAW_FOUR;
+                        }
+                        if (topCard.type === CARD_TYPES.JOKER_BOX) {
+                            return this.type === CARD_TYPES.DRAW_TWO ||
+                                   this.type === CARD_TYPES.WILD_DRAW_FOUR ||
+                                   this.type === CARD_TYPES.JOKER_BOX;
+                        }
+                        if (topCard.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                            return this.color === currentColor || this.type === CARD_TYPES.SAME_COLOR_DUMP;
+                        }
+                    }
+                } else {
+                    if (this.color === 'black') return true;
+                }
+                
+                if (this.color === currentColor) return true;
+                if (this.type === CARD_TYPES.NUMBER && topCard.type === CARD_TYPES.NUMBER && this.value === topCard.value) return true;
+                if (this.type === topCard.type && this.type !== CARD_TYPES.NUMBER && this.type !== CARD_TYPES.SAME_COLOR_DUMP) return true;
+                return false;
+            }
+
+            isPenaltyCard() {
+                return this.type === CARD_TYPES.DRAW_TWO || this.type === CARD_TYPES.WILD_DRAW_FOUR;
+            }
+        }
+
+        // 玩家类
+        class Player {
+            constructor(name, isAI = false) {
+                this.name = name;
+                this.isAI = isAI;
+                this.hand = [];
+                this.showAllCards = false;
+            }
+
+            addCard(card) {
+                this.hand.push(card);
+            }
+
+            removeCard(cardId) {
+                const index = this.hand.findIndex(c => c.id === cardId);
+                if (index > -1) {
+                    return this.hand.splice(index, 1)[0];
+                }
+                return null;
+            }
+
+            getCardCount() {
+                return this.hand.length;
+            }
+
+            hasPlayableCard(topCard, currentColor, gameMode, basePenalty = 0, jokerStack = 0) {
+                return this.hand.some(card => card.isPlayable(topCard, currentColor, gameMode, basePenalty, jokerStack));
+            }
+
+            getPlayableCards(topCard, currentColor, gameMode, basePenalty = 0, jokerStack = 0) {
+                return this.hand.filter(card => card.isPlayable(topCard, currentColor, gameMode, basePenalty, jokerStack));
+            }
+
+            hasColor(color) {
+                return this.hand.some(card => card.color === color && card.color !== 'black');
+            }
+
+            getCardsByColor(color) {
+                return this.hand.filter(card => 
+                    card.color === color && 
+                    card.color !== 'black' && 
+                    card.type !== CARD_TYPES.SAME_COLOR_DUMP
+                );
+            }
+        }
+
+        // 游戏主类
+        class UNOGame {
+            constructor() {
+                this.gameMode = 'classic'; // 'classic' 或 'happy'
+                this.deck = [];
+                this.discardPile = [];
+                this.players = [];
+                this.currentPlayerIndex = 0;
+                this.currentColor = 'red';
+                this.direction = 1;
+                this.gameOver = false;
+                
+                // 欢乐场专用
+                this.basePenalty = 0;
+                this.jokerStack = 0;
+                this.canChallenge = false;
+                
+                this.waitingForColor = false;
+                this.waitingForChallenge = false;
+                this.waitingForDumpConfirm = false;
+                this.waitingForDrawnCardDecision = false;
+                this.isScoring = false; // 计分惩罚进行中
+                this.pendingCard = null;
+                this.pendingDumpCards = [];
+                this.drawnCard = null;
+                this.aiThinking = false;
+                this.skippedPlayerIndex = -1;
+                
+                // 调试模式
+                this.debugMode = false;
+                this.debugPassword = 'debug123';
+                this.debugPanelVisible = false;
+                this.debugAIEnabled = true;
+            }
+
+            // 显示玩法选择子菜单
+            showModeSubmenu(baseMode) {
+                this.pendingBaseMode = baseMode;
+                const title = document.getElementById('submenuTitle');
+                title.textContent = baseMode === 'classic' ? '经典模式 - 选择玩法' : '欢乐场模式 - 选择玩法';
+                document.getElementById('submenuModal').classList.add('show');
+            }
+
+            hideSubmenu() {
+                document.getElementById('submenuModal').classList.remove('show');
+                this.pendingBaseMode = null;
+            }
+
+            startMode(type) {
+                const centerArea = document.querySelector('.center-area');
+                const triangle = document.getElementById('turnArrowTriangle');
+                const circle = document.getElementById('turnArrowCircle');
+                if (centerArea) centerArea.style.visibility = 'hidden';
+                if (triangle) triangle.style.visibility = 'hidden';
+                if (circle) circle.style.visibility = 'hidden';
+                
+                const baseMode = this.pendingBaseMode;
+                this.hideSubmenu();
+                if (baseMode === 'classic') {
+                    if (type === 'single') {
+                        this.gameMode = 'classic';
+                        document.getElementById('modeTag').textContent = '经典模式';
+                        document.getElementById('modeTag').className = 'mode-tag classic';
+                        document.getElementById('modeTag').style.background = '';
+                    } else {
+                        this.gameMode = '2v2';
+                        document.getElementById('modeTag').textContent = '经典2v2';
+                        document.getElementById('modeTag').className = 'mode-tag';
+                        document.getElementById('modeTag').style.background = '#2196F3';
+                    }
+                    this.hideHappyUI();
+                } else if (baseMode === 'happy') {
+                    if (type === 'single') {
+                        this.gameMode = 'happy';
+                        document.getElementById('modeTag').textContent = '欢乐场';
+                        document.getElementById('modeTag').className = 'mode-tag happy';
+                        document.getElementById('modeTag').style.background = '';
+                    } else {
+                        this.gameMode = 'happy2v2';
+                        document.getElementById('modeTag').textContent = '欢乐2v2';
+                        document.getElementById('modeTag').className = 'mode-tag';
+                        document.getElementById('modeTag').style.background = '#2196F3';
+                    }
+                    this.showHappyUI();
+                }
+                this.enterGame();
+            }
+
+            hideHappyUI() {
+                document.getElementById('penaltyInfo').classList.add('hidden');
+                document.getElementById('jokerInfo').classList.add('hidden');
+            }
+
+            showHappyUI() {
+                document.getElementById('penaltyInfo').classList.remove('hidden');
+                document.getElementById('jokerInfo').classList.remove('hidden');
+            }
+
+            async enterGame() {
+                document.getElementById('mainMenu').classList.add('hide');
+                document.getElementById('gameContainer').classList.add('show');
+                
+                const overlay = document.createElement('div');
+                overlay.id = 'countdownOverlay';
+                overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:9999;';
+                document.body.appendChild(overlay);
+
+                for (let i = 3; i >= 1; i--) {
+                    overlay.innerHTML = `<div style="font-size:120px;font-weight:bold;color:#ffd700;text-shadow:0 0 30px rgba(255,215,0,0.8);animation:countdownPulse 0.5s ease;">${i}</div>`;
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+
+                overlay.innerHTML = `<div style="font-size:80px;font-weight:bold;color:#00ff00;text-shadow:0 0 30px rgba(0,255,0,0.8);animation:countdownPulse 0.5s ease;">发牌！</div>`;
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                overlay.remove();
+                await this.init();
+            }
+
+            backToMenu() {
+                document.getElementById('victoryModal').classList.remove('show');
+                const scoreArea = document.getElementById('victoryScoreArea');
+                if (scoreArea) scoreArea.remove();
+                document.getElementById('colorModal').classList.remove('show');
+                document.getElementById('challengeModal').classList.remove('show');
+                document.getElementById('challengeModalHappy').classList.remove('show');
+                document.getElementById('dumpConfirmModal').classList.remove('show');
+                document.getElementById('drawCardModal').classList.remove('show');
+                document.getElementById('teamTag').classList.add('hidden');
+                document.getElementById('modeTag').style.background = '';
+                document.getElementById('mainMenu').classList.remove('hide');
+                document.getElementById('gameContainer').classList.remove('show');
+                this.resetGame();
+            }
+
+            // 显示规则弹窗
+            showRules() {
+                document.getElementById('rulesModal').classList.add('show');
+                this.switchRulesTab('classic');
+            }
+
+            // 隐藏规则弹窗
+            hideRules() {
+                document.getElementById('rulesModal').classList.remove('show');
+            }
+
+            // 切换规则标签
+            switchRulesTab(mode) {
+                const classicTab = document.querySelector('.rules-tab:nth-child(1)');
+                const happyTab = document.querySelector('.rules-tab:nth-child(2)');
+                const classicRules = document.getElementById('classicRules');
+                const happyRules = document.getElementById('happyRules');
+
+                if (mode === 'classic') {
+                    classicTab.classList.add('active');
+                    happyTab.classList.remove('active');
+                    classicRules.classList.remove('hidden');
+                    happyRules.classList.add('hidden');
+                } else {
+                    classicTab.classList.remove('active');
+                    happyTab.classList.add('active');
+                    classicRules.classList.add('hidden');
+                    happyRules.classList.remove('hidden');
+                }
+            }
+
+            resetGame() {
+                this.deck = [];
+                this.discardPile = [];
+                this.players = [];
+                this.currentPlayerIndex = 0;
+                this.currentColor = 'red';
+                this.direction = 1;
+                this.gameOver = false;
+                this.basePenalty = 0;
+                this.jokerStack = 0;
+                this.canChallenge = false;
+                this.waitingForColor = false;
+                this.waitingForChallenge = false;
+                this.waitingForDumpConfirm = false;
+                this.waitingForDrawnCardDecision = false;
+                this.isScoring = false; // 计分惩罚进行中
+                this.pendingCard = null;
+                this.pendingDumpCards = [];
+                this.drawnCard = null;
+                this.aiThinking = false;
+                this.skippedPlayerIndex = -1;
+                this.currentArrowAngle = undefined;
+            }
+
+            async init() {
+                this.players = [
+                    new Player('玩家', false),
+                    new Player('电脑 1', true),
+                    new Player('电脑 2', true),
+                    new Player('电脑 3', true)
+                ];
+
+                if (this.gameMode === '2v2' || this.gameMode === 'happy2v2') {
+                    this.players[0].team = 'A';
+                    this.players[1].team = 'B';
+                    this.players[2].team = 'A';
+                    this.players[3].team = 'B';
+                    this.players[0].isTeammate = false;
+                    this.players[1].isTeammate = false;
+                    this.players[2].isTeammate = true;
+                    this.players[3].isTeammate = false;
+                    document.getElementById('teamTag').classList.remove('hidden');
+                } else {
+                    this.players.forEach(p => { p.team = null; p.isTeammate = false; });
+                    document.getElementById('teamTag').classList.add('hidden');
+                }
+
+                this.createDeck();
+                this.shuffleDeck();
+                
+                for (let i = 0; i < 7; i++) {
+                    for (let p = 0; p < this.players.length; p++) {
+                        const player = this.players[p];
+                        player.addCard(this.deck.pop());
+                    }
+                    this.render();
+                    await new Promise(resolve => {
+                        requestAnimationFrame(() => {
+                            requestAnimationFrame(resolve);
+                        });
+                    });
+                    await new Promise(resolve => setTimeout(resolve, 250));
+                }
+
+                let firstCard = this.deck.pop();
+                while (firstCard.color === 'black') {
+                    this.deck.unshift(firstCard);
+                    firstCard = this.deck.pop();
+                }
+                this.discardPile.push(firstCard);
+                this.currentColor = firstCard.color;
+                
+                this.currentArrowAngle = 180;
+                this.render();
+                
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                const centerArea = document.querySelector('.center-area');
+                const triangle = document.getElementById('turnArrowTriangle');
+                const circle = document.getElementById('turnArrowCircle');
+                if (centerArea) centerArea.style.visibility = 'visible';
+                if (triangle) triangle.style.visibility = 'visible';
+                if (circle) circle.style.visibility = 'visible';
+                
+                triangle.style.transform = `rotate(${this.currentArrowAngle}deg)`;
+                triangle.classList.add('active');
+                circle.classList.add('active');
+                
+                const colorMap = {
+                    'red': '#ff0000',
+                    'blue': '#0000ff',
+                    'green': '#00ff00',
+                    'yellow': '#ffff00'
+                };
+                const currentColorValue = colorMap[this.currentColor] || '#ff0000';
+                circle.setAttribute('stroke', currentColorValue);
+                triangle.setAttribute('fill', currentColorValue);
+            }
+
+            createDeck() {
+                this.deck = [];
+
+                COLORS.forEach(color => {
+                    this.deck.push(new Card(color, CARD_TYPES.NUMBER, 0));
+
+                    for (let i = 1; i <= 9; i++) {
+                        this.deck.push(new Card(color, CARD_TYPES.NUMBER, i));
+                        this.deck.push(new Card(color, CARD_TYPES.NUMBER, i));
+                    }
+
+                    for (let i = 0; i < 2; i++) {
+                        this.deck.push(new Card(color, CARD_TYPES.SKIP));
+                        this.deck.push(new Card(color, CARD_TYPES.REVERSE));
+                        this.deck.push(new Card(color, CARD_TYPES.DRAW_TWO));
+                    }
+
+                    // 欢乐场模式添加同色全出牌
+                    if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                        for (let i = 0; i < 2; i++) {
+                            this.deck.push(new Card(color, CARD_TYPES.SAME_COLOR_DUMP));
+                        }
+                    }
+                });
+
+                // 万能牌、+4
+                for (let i = 0; i < 4; i++) {
+                    this.deck.push(new Card('black', CARD_TYPES.WILD));
+                    this.deck.push(new Card('black', CARD_TYPES.WILD_DRAW_FOUR));
+                    
+                    // 欢乐场模式添加小丑盒
+                    if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                        this.deck.push(new Card('black', CARD_TYPES.JOKER_BOX));
+                    }
+                }
+
+                this.shuffleDeck();
+            }
+
+            shuffleDeck() {
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            }
+
+            async dealCards() {
+                for (let i = 0; i < 7; i++) {
+                    for (let p = 0; p < this.players.length; p++) {
+                        const player = this.players[p];
+                        player.addCard(this.deck.pop());
+                        this.render();
+                        await new Promise(resolve => setTimeout(resolve, 150));
+                    }
+                }
+
+                let firstCard = this.deck.pop();
+                while (firstCard.color === 'black') {
+                    this.deck.unshift(firstCard);
+                    firstCard = this.deck.pop();
+                }
+                this.discardPile.push(firstCard);
+                this.currentColor = firstCard.color;
+            }
+
+            drawCard() {
+                if (this.deck.length === 0) {
+                    const topCard = this.discardPile.pop();
+                    this.deck = this.discardPile;
+                    this.discardPile = [topCard];
+                    this.shuffleDeck();
+                }
+                return this.deck.pop();
+            }
+
+            getTopCard() {
+                return this.discardPile[this.discardPile.length - 1];
+            }
+
+            getCurrentPlayer() {
+                return this.players[this.currentPlayerIndex];
+            }
+
+            calculateTotalPenalty() {
+                return this.basePenalty + this.jokerStack * 3;
+            }
+
+            nextTurn() {
+                if (this.isScoring) return;
+                const prevPlayerIndex = this.currentPlayerIndex;
+                this.currentPlayerIndex = (this.currentPlayerIndex + this.direction + this.players.length) % this.players.length;
+
+                if (prevPlayerIndex !== this.currentPlayerIndex) {
+                    this.animateArrowTransition();
+                }
+
+                const currentPlayer = this.getCurrentPlayer();
+
+                if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                    if (this.basePenalty === 4 && this.canChallenge && !currentPlayer.isAI) {
+                        document.getElementById('challengeModalHappy').classList.add('show');
+                        this.render();
+                        return;
+                    }
+
+                    if (this.basePenalty === 4 && this.canChallenge && currentPlayer.isAI) {
+                        this.aiHandleChallengeHappy();
+                        return;
+                    }
+
+                    if (this.basePenalty > 0 && !this.hasPlayablePenaltyCard(currentPlayer)) {
+                        this.settlePenalty(currentPlayer);
+                        this.render();
+                        return;
+                    }
+
+                    if (this.jokerStack > 0 && !currentPlayer.hasPlayableCard(this.getTopCard(), this.currentColor, this.gameMode, this.basePenalty, this.jokerStack)) {
+                        this.settlePenalty(currentPlayer);
+                        this.render();
+                        return;
+                    }
+                } else {
+                    if (this.pendingDraw > 0 && this.canChallenge && !currentPlayer.isAI) {
+                        this.showChallengeModalClassic();
+                        this.render();
+                        return;
+                    }
+
+                    if (this.pendingDraw > 0 && this.canChallenge && currentPlayer.isAI) {
+                        this.aiHandleChallengeClassic();
+                        return;
+                    }
+
+                    if (this.pendingDraw > 0) {
+                        this.drawMultipleCards(currentPlayer, this.pendingDraw);
+                        this.showMessage(`${currentPlayer.name} 抽了 ${this.pendingDraw} 张牌`);
+                        this.pendingDraw = 0;
+                        this.canChallenge = false;
+                        setTimeout(() => this.nextTurn(), 1500);
+                        this.render();
+                        return;
+                    }
+                }
+
+                if (currentPlayer.isAI) {
+                    if (this.debugMode && !this.debugAIEnabled) {
+                        this.aiThinking = false;
+                    } else {
+                        this.aiThinking = true;
+                        setTimeout(() => this.aiPlay(), 1500);
+                    }
+                } else {
+                    this.aiThinking = false;
+                }
+
+                this.render();
+                if (this.debugMode && this.debugPanelVisible) {
+                    setTimeout(() => this.updateDebugPanel(), 100);
+                }
+            }
+
+            hasPlayablePenaltyCard(player) {
+                const topCard = this.getTopCard();
+                const playableCards = player.getPlayableCards(topCard, this.currentColor, this.gameMode, this.basePenalty, this.jokerStack);
+                return playableCards.some(card => card.isPenaltyCard());
+            }
+
+            async settlePenalty(player) {
+                const playerIndex = this.players.indexOf(player);
+                const total = this.calculateTotalPenalty();
+                if (total > 0) {
+                    this.currentPlayerIndex = playerIndex;
+                    this.skippedPlayerIndex = playerIndex;
+                    this.showMessage(`${player.name} 受到惩罚，抽${total}张牌！`, 'error');
+                    this.animateArrowTransition();
+                    this.render();
+                    await this.drawMultipleCards(player, total);
+                    setTimeout(() => {
+                        this.skippedPlayerIndex = -1;
+                    }, 1500);
+                }
+                this.basePenalty = 0;
+                this.jokerStack = 0;
+                this.canChallenge = false;
+                setTimeout(() => this.nextTurn(), 1500);
+            }
+
+            triggerPenaltySettlementIfNeeded(player) {
+                if (this.gameMode !== 'happy' && this.gameMode !== 'happy2v2') return false;
+                
+                if (this.basePenalty > 0) {
+                    if (!this.hasPlayablePenaltyCard(player)) {
+                        this.settlePenalty(player);
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            // 计算手牌分值
+            calculateHandScore(player) {
+                let score = 0;
+                player.hand.forEach(card => {
+                    if (card.type === CARD_TYPES.NUMBER) {
+                        score += card.value; // 数字牌分值为其数字
+                    } else if (card.color === 'black') {
+                        score += 50; // 万能牌50分
+                    } else {
+                        score += 20; // 功能牌20分
+                    }
+                });
+                return score;
+            }
+
+            // 执行最后一张牌的加牌效果（游戏结束时，不可叠加）
+            executeFinalPenalty(card, playerIndex, callback) {
+                const nextPlayerIndex = (playerIndex + this.direction + this.players.length) % this.players.length;
+                const nextPlayer = this.players[nextPlayerIndex];
+                const penaltyCount = card.type === CARD_TYPES.DRAW_TWO ? 2 : 4;
+                
+                this.showMessage(`${nextPlayer.name} 被加${penaltyCount}张牌（不可叠加）`, 'warning');
+                this.drawMultipleCards(nextPlayer, penaltyCount);
+                this.render();
+                
+                // 延迟后执行计分
+                setTimeout(() => {
+                    callback();
+                }, 1500);
+            }
+
+            // 执行计分惩罚（游戏结束时）
+            async executeScoringPenalty(winner) {
+                this.isScoring = true;
+                this.showMessage(`${winner.name} 出完所有牌！`, 'success');
+                this.render();
+                
+                this.players.forEach(player => {
+                    player.showAllCards = true;
+                });
+                this.render();
+                
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                
+                this.players.forEach(player => {
+                    player.showAllCards = false;
+                });
+                
+                const scores = [];
+                this.players.forEach((player, index) => {
+                    if (player !== winner && player.hand.length > 0) {
+                        const score = this.calculateHandScore(player);
+                        scores.push({ name: player.name, score: score });
+                    }
+                });
+                
+                this.isScoring = false;
+                this.gameOver = true;
+                this.showVictory(winner.name, scores);
+            }
+
+            // 2v2模式结算
+            async execute2v2Scoring(finisher) {
+                this.isScoring = true;
+                const finisherTeam = finisher.team;
+                const teamName = finisherTeam === 'A' ? '队伍A' : '队伍B';
+                this.showMessage(`${finisher.name} 出完所有牌！${teamName} 获胜！`, 'success');
+                this.render();
+                
+                this.players.forEach(player => {
+                    player.showAllCards = true;
+                });
+                this.render();
+                
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                
+                this.players.forEach(player => {
+                    player.showAllCards = false;
+                });
+                
+                const scores = [];
+                this.players.forEach((player) => {
+                    if (player.hand.length > 0) {
+                        const score = this.calculateHandScore(player);
+                        scores.push({ name: player.name, score: score, team: player.team });
+                    }
+                });
+                
+                this.isScoring = false;
+                this.gameOver = true;
+                this.showVictory2v2(finisherTeam, scores);
+            }
+
+            // 经典模式玩家抽牌
+            playerDrawClassic() {
+                if (this.gameOver || this.aiThinking || this.waitingForColor || this.waitingForDrawnCardDecision || this.isScoring) return;
+                if (this.getCurrentPlayer() !== this.players[0]) return;
+                if (this.pendingDraw > 0) {
+                    this.showMessage('有惩罚未结算！', 'error');
+                    return;
+                }
+
+                const player = this.players[0];
+                const topCard = this.getTopCard();
+
+                const card = this.drawCard();
+                this.drawnCard = card;
+                player.addCard(card);
+
+                if (card.isPlayable(topCard, this.currentColor, 'classic')) {
+                    this.showDrawCardModal(card);
+                } else {
+                    this.showMessage('抽到的牌不能出，回合结束');
+                    setTimeout(() => {
+                        this.drawnCard = null;
+                        this.nextTurn();
+                    }, 1000);
+                }
+                this.render();
+            }
+
+            // 欢乐场玩家抽牌
+            playerDrawHappy() {
+                if (this.gameOver || this.aiThinking || this.waitingForColor || this.waitingForChallenge || this.waitingForDumpConfirm || this.waitingForDrawnCardDecision || this.isScoring) return;
+                if (this.getCurrentPlayer() !== this.players[0]) return;
+
+                const player = this.players[0];
+                const topCard = this.getTopCard();
+
+                // 有惩罚池时，摸牌即触发结算并跳过回合
+                if (this.basePenalty > 0 || this.jokerStack > 0) {
+                    this.settlePenalty(player);
+                    this.render();
+                    return;
+                }
+
+                const card = this.drawCard();
+                this.drawnCard = card;
+                player.addCard(card);
+
+                if (card.isPlayable(topCard, this.currentColor, this.gameMode, this.basePenalty, this.jokerStack)) {
+                    this.showDrawCardModal(card);
+                } else {
+                    this.showMessage('抽到的牌不能出，回合结束');
+                    setTimeout(() => {
+                        this.drawnCard = null;
+                        this.nextTurn();
+                    }, 1000);
+                }
+                this.render();
+            }
+
+            playerDraw() {
+                if (this.gameMode === 'classic' || this.gameMode === '2v2') {
+                    this.playerDrawClassic();
+                } else if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                    this.playerDrawHappy();
+                }
+            }
+
+            showDrawCardModal(card) {
+                this.waitingForDrawnCardDecision = true;
+                const modal = document.getElementById('drawCardModal');
+                const preview = document.getElementById('drawnCardDisplay');
+                preview.innerHTML = this.renderCard(card, false, false);
+                modal.classList.add('show');
+            }
+
+            playDrawnCard() {
+                if (!this.drawnCard) return;
+                document.getElementById('drawCardModal').classList.remove('show');
+                this.waitingForDrawnCardDecision = false;
+                const card = this.drawnCard;
+                this.drawnCard = null;
+                this.playCard(0, card.id);
+            }
+
+            keepDrawnCard() {
+                document.getElementById('drawCardModal').classList.remove('show');
+                this.waitingForDrawnCardDecision = false;
+                this.drawnCard = null;
+                this.showMessage('你保留了这张牌');
+                setTimeout(() => this.nextTurn(), 500);
+                this.render();
+            }
+
+            playCard(playerIndex, cardId, chosenColor = null) {
+                if (this.gameOver || this.isScoring) return false;
+                if (this.waitingForColor || this.waitingForChallenge || this.waitingForDumpConfirm || this.waitingForDrawnCardDecision) return false;
+
+                const player = this.players[playerIndex];
+                const card = player.hand.find(c => c.id === cardId);
+                if (!card) return false;
+
+                const topCard = this.getTopCard();
+                const canPlay = (this.gameMode === 'classic' || this.gameMode === '2v2')
+                    ? card.isPlayable(topCard, this.currentColor, 'classic')
+                    : card.isPlayable(topCard, this.currentColor, this.gameMode === 'happy2v2' ? 'happy' : this.gameMode, this.basePenalty, this.jokerStack);
+
+                if (!canPlay) {
+                    if (!player.isAI) this.showMessage('这张牌现在不能出！', 'error');
+                    return false;
+                }
+
+                if ((this.gameMode === 'happy' || this.gameMode === 'happy2v2') && card.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                    return this.handleSameColorDump(player, card);
+                }
+
+                if (card.color === 'black' && !chosenColor) {
+                    if (player.isAI) {
+                        chosenColor = this.aiChooseColor(player);
+                    } else {
+                        this.waitingForColor = true;
+                        document.getElementById('colorModal').classList.add('show');
+                        this.pendingCard = { playerIndex, cardId };
+                        return true;
+                    }
+                }
+
+                this.executePlayCard(playerIndex, cardId, chosenColor);
+                return true;
+            }
+
+            handleSameColorDump(player, dumpCard) {
+                const sameColorCards = player.getCardsByColor(dumpCard.color);
+                const cardsToPlay = [...sameColorCards, dumpCard];
+                
+                this.isSameColorDumping = true;
+                
+                if (player.isAI) {
+                    const playerIndex = this.players.indexOf(player);
+                    this.showMessage(`${player.name} 同色全出! ${cardsToPlay.length}张!`, 'warning');
+                    let delay = 0;
+                    cardsToPlay.forEach((card, index) => {
+                        setTimeout(() => {
+                            const isLast = index === cardsToPlay.length - 1;
+                            this.executePlayCard(playerIndex, card.id, null, isLast);
+                        }, delay);
+                        delay += 500;
+                    });
+                    return true;
+                } else {
+                    this.waitingForDumpConfirm = true;
+                    this.pendingDumpCards = cardsToPlay;
+                    document.getElementById('dumpText').textContent = 
+                        `你将打出 ${cardsToPlay.length} 张${this.getColorName(dumpCard.color)}牌`;
+                    
+                    const preview = document.getElementById('dumpCardsPreview');
+                    preview.innerHTML = cardsToPlay.map(c => this.renderCard(c, false, false)).join('');
+                    document.getElementById('dumpConfirmModal').classList.add('show');
+                    return true;
+                }
+            }
+
+            confirmDump() {
+                document.getElementById('dumpConfirmModal').classList.remove('show');
+                this.waitingForDumpConfirm = false;
+                
+                const cards = this.pendingDumpCards;
+                this.pendingDumpCards = [];
+                
+                this.showMessage(`同色全出! ${cards.length}张!`, 'warning');
+                
+                let delay = 0;
+                cards.forEach((card, index) => {
+                    setTimeout(() => {
+                        const isLast = index === cards.length - 1;
+                        this.executePlayCard(0, card.id, null, isLast);
+                    }, delay);
+                    delay += 500;
+                });
+            }
+
+            cancelDump() {
+                document.getElementById('dumpConfirmModal').classList.remove('show');
+                this.waitingForDumpConfirm = false;
+                this.pendingDumpCards = [];
+                this.isSameColorDumping = false;
+            }
+
+            executePlayCard(playerIndex, cardId, chosenColor = null, shouldEndTurn = true) {
+                const player = this.players[playerIndex];
+                const cardCountBefore = player.getCardCount();
+                const card = player.removeCard(cardId);
+                
+                if (card.color === 'black' && chosenColor) {
+                    card.displayColor = chosenColor;
+                }
+                
+                this.discardPile.push(card);
+
+                this.updatePlayStatus(player.name, card);
+
+                const isSameColorDump = this.isSameColorDumping;
+
+                if (!isSameColorDump) {
+                    // 欢乐场惩罚池更新
+                    if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                        if (card.type === CARD_TYPES.DRAW_TWO) {
+                            this.basePenalty += 2;
+                            this.canChallenge = false;
+                            this.showMessage(`+2! 基础惩罚+2, 当前基础+${this.basePenalty}, 小丑×${this.jokerStack}`, 'warning');
+                        } else if (card.type === CARD_TYPES.WILD_DRAW_FOUR) {
+                            this.canChallenge = (this.basePenalty === 0);
+                            this.basePenalty += 4;
+                            if (this.canChallenge) {
+                                this.showMessage(`+4! 下家可选择质疑!`, 'warning');
+                            } else {
+                                this.showMessage(`+4! 基础惩罚+4, 当前基础+${this.basePenalty}, 小丑×${this.jokerStack}`, 'warning');
+                            }
+                        } else if (card.type === CARD_TYPES.JOKER_BOX) {
+                            this.jokerStack += 1;
+                            this.showMessage(`小丑盒! 层数+1, 当前基础+${this.basePenalty}, 小丑×${this.jokerStack}(结算时+${this.jokerStack * 3}张)`, 'warning');
+                        }
+                    } else {
+                        if (card.type === CARD_TYPES.DRAW_TWO) {
+                            this.pendingDraw = (this.pendingDraw || 0) + 2;
+                        } else if (card.type === CARD_TYPES.WILD_DRAW_FOUR) {
+                            this.pendingDraw = (this.pendingDraw || 0) + 4;
+                            this.canChallenge = true;
+                        }
+                    }
+                }
+
+                // 更新颜色
+                const colorBeforePlay = this.currentColor;
+                if ((this.gameMode === 'happy' || this.gameMode === 'happy2v2') && card.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                    // 同色全出保持当前颜色（它的颜色就是当前颜色）
+                    this.currentColor = card.color;
+                } else if (card.color === 'black') {
+                    this.currentColor = chosenColor;
+                } else {
+                    this.currentColor = card.color;
+                }
+
+                // 保存质疑用颜色（打出+4前的颜色）
+                if (card.type === CARD_TYPES.WILD_DRAW_FOUR) {
+                    this.challengeColor = colorBeforePlay;
+                }
+
+                // 检查是否出完牌
+                if (player.getCardCount() === 0) {
+                    if (this.gameMode === '2v2' || this.gameMode === 'happy2v2') {
+                        this.execute2v2Scoring(player);
+                    } else if (card.type === CARD_TYPES.DRAW_TWO || card.type === CARD_TYPES.WILD_DRAW_FOUR) {
+                        this.executeFinalPenalty(card, playerIndex, async () => {
+                            await this.executeScoringPenalty(player);
+                        });
+                    } else {
+                        this.executeScoringPenalty(player);
+                    }
+                    return;
+                }
+
+                // 应用特效
+                if (!isSameColorDump && (this.gameMode !== 'happy' && this.gameMode !== 'happy2v2' || card.type !== CARD_TYPES.SAME_COLOR_DUMP)) {
+                    this.applyCardEffect(card, playerIndex);
+                }
+
+                this.render();
+
+                // 结束回合判断
+                if (shouldEndTurn) {
+                    if ((this.gameMode === 'happy' || this.gameMode === 'happy2v2') && card.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                        this.isSameColorDumping = false;
+                        setTimeout(() => this.nextTurn(), 500);
+                    } else if (card.type !== CARD_TYPES.SKIP && card.type !== CARD_TYPES.REVERSE &&
+                        card.type !== CARD_TYPES.DRAW_TWO && card.type !== CARD_TYPES.WILD_DRAW_FOUR &&
+                        card.type !== CARD_TYPES.JOKER_BOX) {
+                        this.nextTurn();
+                    }
+                }
+            }
+
+            applyCardEffect(card, playerIndex) {
+                const nextPlayerIndex = (playerIndex + this.direction + this.players.length) % this.players.length;
+                const nextPlayer = this.players[nextPlayerIndex];
+
+                switch(card.type) {
+                    case CARD_TYPES.SKIP:
+                        this.skippedPlayerIndex = nextPlayerIndex;
+                        this.currentPlayerIndex = nextPlayerIndex;
+                        this.showMessage(`${nextPlayer.name} 被跳过！`);
+                        this.animateArrowTransition();
+                        this.render();
+                        setTimeout(() => {
+                            this.skippedPlayerIndex = -1;
+                            this.nextTurn();
+                        }, 1500);
+                        break;
+
+                    case CARD_TYPES.REVERSE:
+                        this.direction *= -1;
+                        this.showMessage('方向反转！');
+                        setTimeout(() => this.nextTurn(), 1000);
+                        break;
+
+                    case CARD_TYPES.DRAW_TWO:
+                    case CARD_TYPES.WILD_DRAW_FOUR:
+                    case CARD_TYPES.JOKER_BOX:
+                        setTimeout(() => this.nextTurn(), 1000);
+                        break;
+                }
+            }
+
+            selectColor(color) {
+                if (!this.waitingForColor || !this.pendingCard) return;
+                document.getElementById('colorModal').classList.remove('show');
+                this.waitingForColor = false;
+                const { playerIndex, cardId } = this.pendingCard;
+                this.pendingCard = null;
+                this.executePlayCard(playerIndex, cardId, color);
+            }
+
+            // 经典模式质疑
+            showChallengeModalClassic() {
+                document.getElementById('challengeModal').classList.add('show');
+            }
+
+            challengeWildFour(doChallenge) {
+                document.getElementById('challengeModal').classList.remove('show');
+                
+                const challenger = this.getCurrentPlayer();
+                const fourPlayer = this.players[(this.currentPlayerIndex - this.direction + this.players.length) % this.players.length];
+                
+                if (doChallenge) {
+                    const hasColor = fourPlayer.hasColor(this.challengeColor);
+                    if (hasColor) {
+                        this.showMessage(`质疑成功！${fourPlayer.name} 自摸4张！`, 'success');
+                        this.drawMultipleCards(fourPlayer, 4);
+                        this.pendingDraw = 0;
+                        this.canChallenge = false;
+                        this.waitingForChallenge = false;
+                        this.aiThinking = false;
+                        this.render();
+                    } else {
+                        this.showMessage(`质疑失败！你摸6张并跳过！`, 'error');
+                        this.drawMultipleCards(challenger, 6);
+                        this.pendingDraw = 0;
+                        this.canChallenge = false;
+                        this.waitingForChallenge = false;
+                        setTimeout(() => this.nextTurn(), 1500);
+                    }
+                } else {
+                    this.drawMultipleCards(challenger, this.pendingDraw);
+                    this.showMessage(`你接受了惩罚，摸${this.pendingDraw}张牌`);
+                    this.pendingDraw = 0;
+                    this.canChallenge = false;
+                    this.waitingForChallenge = false;
+                    setTimeout(() => this.nextTurn(), 1500);
+                }
+            }
+
+            aiHandleChallengeClassic() {
+                setTimeout(() => {
+                    const challenger = this.getCurrentPlayer();
+                    const doChallenge = Math.random() < 0.3;
+                    
+                    if (doChallenge) {
+                        const fourPlayer = this.players[(this.currentPlayerIndex - this.direction + this.players.length) % this.players.length];
+                        const hasColor = fourPlayer.hasColor(this.challengeColor);
+                        if (hasColor) {
+                            this.showMessage(`${challenger.name} 质疑成功！`);
+                            this.drawMultipleCards(fourPlayer, 4);
+                            this.pendingDraw = 0;
+                            this.canChallenge = false;
+                            setTimeout(() => this.aiPlay(), 1500);
+                        } else {
+                            this.showMessage(`${challenger.name} 质疑失败，摸6张！`);
+                            this.drawMultipleCards(challenger, 6);
+                            this.pendingDraw = 0;
+                            this.canChallenge = false;
+                            setTimeout(() => this.nextTurn(), 1500);
+                        }
+                    } else {
+                        this.showMessage(`${challenger.name} 选择不质疑`);
+                        this.drawMultipleCards(challenger, this.pendingDraw);
+                        this.pendingDraw = 0;
+                        this.canChallenge = false;
+                        setTimeout(() => this.nextTurn(), 1500);
+                    }
+                    this.render();
+                }, 1500);
+            }
+
+            // 欢乐场质疑
+            challengeWildFourHappy(doChallenge) {
+                document.getElementById('challengeModalHappy').classList.remove('show');
+                
+                const challenger = this.getCurrentPlayer();
+                const fourPlayer = this.players[(this.currentPlayerIndex - this.direction + this.players.length) % this.players.length];
+                
+                if (doChallenge) {
+                    const hasColor = fourPlayer.hasColor(this.challengeColor);
+                    if (hasColor) {
+                        this.showMessage(`质疑成功！${fourPlayer.name} 作弊，自摸4张！`, 'success');
+                        this.drawMultipleCards(fourPlayer, 4);
+                        this.basePenalty = 0;
+                        this.jokerStack = 0;
+                        this.canChallenge = false;
+                        this.waitingForChallenge = false;
+                        this.aiThinking = false;
+                        this.render();
+                    } else {
+                        this.showMessage(`质疑失败！你摸6张并跳过！`, 'error');
+                        this.drawMultipleCards(challenger, 6);
+                        this.basePenalty = 0;
+                        this.jokerStack = 0;
+                        this.canChallenge = false;
+                        this.waitingForChallenge = false;
+                        setTimeout(() => this.nextTurn(), 1500);
+                    }
+                } else {
+                    this.settlePenalty(challenger);
+                    this.waitingForChallenge = false;
+                }
+            }
+
+            aiHandleChallengeHappy() {
+                setTimeout(() => {
+                    const challenger = this.getCurrentPlayer();
+                    const doChallenge = Math.random() < 0.3;
+                    
+                    if (doChallenge) {
+                        const fourPlayer = this.players[(this.currentPlayerIndex - this.direction + this.players.length) % this.players.length];
+                        const hasColor = fourPlayer.hasColor(this.challengeColor);
+                        if (hasColor) {
+                            this.showMessage(`${challenger.name} 质疑成功！`);
+                            this.drawMultipleCards(fourPlayer, 4);
+                            this.basePenalty = 0;
+                            this.jokerStack = 0;
+                            this.canChallenge = false;
+                            setTimeout(() => this.aiPlay(), 1500);
+                        } else {
+                            this.showMessage(`${challenger.name} 质疑失败，摸6张！`);
+                            this.drawMultipleCards(challenger, 6);
+                            this.basePenalty = 0;
+                            this.jokerStack = 0;
+                            this.canChallenge = false;
+                            setTimeout(() => this.nextTurn(), 1500);
+                        }
+                    } else {
+                        this.showMessage(`${challenger.name} 选择不质疑`);
+                        this.settlePenalty(challenger);
+                    }
+                    this.render();
+                }, 1500);
+            }
+
+            aiChooseColor(aiPlayer) {
+                const colorCount = {};
+                aiPlayer.hand.forEach(card => {
+                    if (card.color !== 'black') {
+                        colorCount[card.color] = (colorCount[card.color] || 0) + 1;
+                    }
+                });
+
+                let maxColor = 'red';
+                let maxCount = 0;
+                for (const [color, count] of Object.entries(colorCount)) {
+                    if (count > maxCount) {
+                        maxCount = count;
+                        maxColor = color;
+                    }
+                }
+                return maxColor;
+            }
+
+            aiPlay() {
+                if (this.gameOver || this.isScoring) return;
+
+                const ai = this.getCurrentPlayer();
+                if (!ai.isAI) return;
+                const topCard = this.getTopCard();
+                
+                let playableCards;
+                if (this.gameMode === 'classic' || this.gameMode === '2v2') {
+                    playableCards = ai.getPlayableCards(topCard, this.currentColor, 'classic');
+                } else {
+                    playableCards = ai.getPlayableCards(topCard, this.currentColor, this.gameMode === 'happy2v2' ? 'happy' : this.gameMode, this.basePenalty, this.jokerStack);
+                }
+
+                if (playableCards.length === 0) {
+                    if ((this.gameMode === 'happy' || this.gameMode === 'happy2v2') && (this.basePenalty > 0 || this.jokerStack > 0)) {
+                        this.settlePenalty(ai);
+                    } else if ((this.gameMode === 'classic' || this.gameMode === '2v2') && this.pendingDraw > 0) {
+                        this.drawMultipleCards(ai, this.pendingDraw);
+                        this.showMessage(`${ai.name} 抽了 ${this.pendingDraw} 张牌`);
+                        this.pendingDraw = 0;
+                        this.canChallenge = false;
+                        setTimeout(() => this.nextTurn(), 1500);
+                    } else {
+                        const card = this.drawCard();
+                        ai.addCard(card);
+                        this.showMessage(`${ai.name} 抽了一张牌`);
+                        setTimeout(() => this.nextTurn(), 800);
+                    }
+                    this.render();
+                    return;
+                }
+
+                let selectedCard = null;
+                
+                if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                    if (this.basePenalty > 0) {
+                        selectedCard = playableCards.find(c => c.type === CARD_TYPES.WILD_DRAW_FOUR) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.DRAW_TWO);
+                    } else if (this.jokerStack > 0) {
+                        selectedCard = playableCards.find(c => c.type === CARD_TYPES.WILD_DRAW_FOUR) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.DRAW_TWO) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.JOKER_BOX);
+                    }
+                    
+                    if (!selectedCard) {
+                        selectedCard = playableCards.find(c => c.type === CARD_TYPES.JOKER_BOX);
+                    }
+                    
+                    if (!selectedCard) {
+                        selectedCard = playableCards.find(c => c.type === CARD_TYPES.SAME_COLOR_DUMP) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.SKIP) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.REVERSE) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.DRAW_TWO) ||
+                                      playableCards.find(c => c.type === CARD_TYPES.WILD_DRAW_FOUR);
+                    }
+                } else {
+                    selectedCard = playableCards.find(c => c.type === CARD_TYPES.WILD_DRAW_FOUR) ||
+                                  playableCards.find(c => c.type === CARD_TYPES.DRAW_TWO) ||
+                                  playableCards.find(c => c.type === CARD_TYPES.SKIP) ||
+                                  playableCards.find(c => c.type === CARD_TYPES.REVERSE);
+                }
+                
+                if (!selectedCard) {
+                    selectedCard = playableCards.find(c => c.type === CARD_TYPES.NUMBER) || playableCards[0];
+                }
+
+                let chosenColor = null;
+                if (selectedCard.color === 'black') {
+                    chosenColor = this.aiChooseColor(ai);
+                }
+
+                if ((this.gameMode === 'happy' || this.gameMode === 'happy2v2') && selectedCard.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                    this.handleSameColorDump(ai, selectedCard);
+                } else {
+                    this.executePlayCard(this.currentPlayerIndex, selectedCard.id, chosenColor, true);
+                }
+            }
+
+            async drawMultipleCards(player, count) {
+                for (let i = 0; i < count; i++) {
+                    player.addCard(this.drawCard());
+                    this.render();
+                    if (i < count - 1) {
+                        await new Promise(resolve => setTimeout(resolve, 200));
+                    }
+                }
+            }
+
+            getColorName(color) {
+                const names = { red: '红', yellow: '黄', green: '绿', blue: '蓝', black: '黑' };
+                return names[color] || color;
+            }
+
+            getCardDisplayName(card) {
+                const colorName = this.getColorName(card.color === 'black' ? (card.displayColor || '黑') : card.color);
+                if (card.type === CARD_TYPES.NUMBER) return `${colorName}${card.value}`;
+                const symbols = {
+                    [CARD_TYPES.SKIP]: `${colorName}跳过`,
+                    [CARD_TYPES.REVERSE]: `${colorName}反转`,
+                    [CARD_TYPES.DRAW_TWO]: `${colorName}+2`,
+                    [CARD_TYPES.WILD]: '变色',
+                    [CARD_TYPES.WILD_DRAW_FOUR]: '+4',
+                    [CARD_TYPES.JOKER_BOX]: '小丑盒',
+                    [CARD_TYPES.SAME_COLOR_DUMP]: '同色全出',
+                };
+                return symbols[card.type] || card.type;
+            }
+
+            updatePlayStatus(playerName, card) {
+                const text = document.getElementById('playStatusText');
+                if (text) {
+                    text.textContent = `${playerName} 出了 ${this.getCardDisplayName(card)}`;
+                    text.style.color = '#333';
+                }
+            }
+
+            showMessage(msg, type = '') {
+                const text = document.getElementById('playStatusText');
+                if (text) {
+                    text.textContent = msg;
+                    if (type === 'error') text.style.color = '#e74c3c';
+                    else if (type === 'warning') text.style.color = '#f39c12';
+                    else if (type === 'success') text.style.color = '#27ae60';
+                    else text.style.color = '#333';
+                    setTimeout(() => {
+                        if (text.textContent === msg) {
+                            text.style.color = '#888';
+                        }
+                    }, 4000);
+                }
+            }
+
+            showVictory(winnerName, scores = []) {
+                const modal = document.getElementById('victoryModal');
+                const title = document.getElementById('victoryTitle');
+                const message = document.getElementById('victoryMessage');
+
+                if (winnerName === '玩家') {
+                    title.textContent = '🎉 胜利!';
+                    message.textContent = this.gameMode === 'happy' ? '恭喜你赢得了欢乐场！' : '恭喜你赢得了比赛！';
+                } else {
+                    title.textContent = '😔 失败';
+                    message.textContent = `${winnerName} 赢得了比赛！`;
+                }
+
+                const scoreArea = document.getElementById('victoryScoreArea');
+                if (scoreArea) {
+                    scoreArea.remove();
+                }
+
+                if (scores.length > 0) {
+                    const scoreDiv = document.createElement('div');
+                    scoreDiv.id = 'victoryScoreArea';
+                    scoreDiv.style.marginTop = '20px';
+                    scoreDiv.style.padding = '15px';
+                    scoreDiv.style.background = '#f8f9fa';
+                    scoreDiv.style.borderRadius = '10px';
+                    scoreDiv.style.textAlign = 'left';
+                    
+                    let html = '<h4 style="text-align:center; margin-bottom:12px; color:#667eea;">手牌分结算</h4>';
+                    scores.forEach(s => {
+                        html += `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #e0e0e0;">
+                            <span style="font-weight:bold; color:#333;">${s.name}</span>
+                            <span style="color:#e74c3c; font-weight:bold;">${s.score} 分</span>
+                        </div>`;
+                    });
+                    html += `<div style="margin-top:10px; padding-top:10px; border-top:2px solid #667eea; text-align:center; color:#27ae60; font-weight:bold;">
+                        🏆 胜者: ${winnerName}
+                    </div>`;
+                    
+                    scoreDiv.innerHTML = html;
+                    const content = modal.querySelector('.modal-content');
+                    content.insertBefore(scoreDiv, content.querySelector('.btn'));
+                }
+
+                modal.classList.add('show');
+            }
+
+            showVictory2v2(winningTeam, scores = []) {
+                const modal = document.getElementById('victoryModal');
+                const title = document.getElementById('victoryTitle');
+                const message = document.getElementById('victoryMessage');
+
+                const playerTeam = this.players[0].team;
+                const playerWon = playerTeam === winningTeam;
+                const teamName = winningTeam === 'A' ? '队伍A' : '队伍B';
+
+                if (playerWon) {
+                    title.textContent = '🎉 胜利!';
+                    message.textContent = `${teamName} 赢得了2v2对战！`;
+                } else {
+                    title.textContent = '😔 失败';
+                    message.textContent = `${teamName} 赢得了2v2对战！`;
+                }
+
+                const scoreArea = document.getElementById('victoryScoreArea');
+                if (scoreArea) {
+                    scoreArea.remove();
+                }
+
+                if (scores.length > 0) {
+                    const scoreDiv = document.createElement('div');
+                    scoreDiv.id = 'victoryScoreArea';
+                    scoreDiv.style.marginTop = '20px';
+                    scoreDiv.style.padding = '15px';
+                    scoreDiv.style.background = '#f8f9fa';
+                    scoreDiv.style.borderRadius = '10px';
+                    scoreDiv.style.textAlign = 'left';
+                    
+                    let html = '<h4 style="text-align:center; margin-bottom:12px; color:#667eea;">手牌分结算</h4>';
+                    scores.forEach(s => {
+                        const teamLabel = s.team === 'A' ? '队伍A' : '队伍B';
+                        const isWinning = s.team === winningTeam;
+                        html += `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #e0e0e0;">
+                            <span style="font-weight:bold; color:#333;">${s.name} (${teamLabel})</span>
+                            <span style="color:${isWinning ? '#27ae60' : '#e74c3c'}; font-weight:bold;">${s.score} 分</span>
+                        </div>`;
+                    });
+                    html += `<div style="margin-top:10px; padding-top:10px; border-top:2px solid #2196F3; text-align:center; color:#27ae60; font-weight:bold;">
+                        🏆 胜者: ${teamName}
+                    </div>`;
+                    
+                    scoreDiv.innerHTML = html;
+                    const content = modal.querySelector('.modal-content');
+                    content.insertBefore(scoreDiv, content.querySelector('.btn'));
+                }
+
+                modal.classList.add('show');
+            }
+
+            animateArrowTransition() {
+                const circle = document.getElementById('turnArrowCircle');
+                const triangle = document.getElementById('turnArrowTriangle');
+                
+                if (this.currentArrowAngle === undefined) {
+                    this.currentArrowAngle = 180;
+                }
+                
+                const angles = [180, 270, 0, 90];
+                const targetAngle = angles[this.currentPlayerIndex];
+                
+                let diff = targetAngle - this.currentArrowAngle;
+                while (diff > 180) diff -= 360;
+                while (diff < -180) diff += 360;
+                
+                this.currentArrowAngle += diff;
+                
+                circle.classList.add('active');
+                triangle.classList.add('active');
+                triangle.style.transform = `rotate(${this.currentArrowAngle}deg)`;
+            }
+
+            async restart() {
+                document.getElementById('victoryModal').classList.remove('show');
+                const scoreArea = document.getElementById('victoryScoreArea');
+                if (scoreArea) scoreArea.remove();
+                document.getElementById('colorModal').classList.remove('show');
+                document.getElementById('challengeModal').classList.remove('show');
+                document.getElementById('challengeModalHappy').classList.remove('show');
+                document.getElementById('dumpConfirmModal').classList.remove('show');
+                document.getElementById('drawCardModal').classList.remove('show');
+                
+                this.resetGame();
+                await this.init();
+                const msg = this.gameMode === 'happy' ? '欢乐场新游戏开始！' : this.gameMode === 'happy2v2' ? '欢乐2v2对战新游戏开始！' : this.gameMode === '2v2' ? '经典2v2对战新游戏开始！' : '新游戏开始！';
+                this.showMessage(msg);
+            }
+
+            render() {
+                // 欢乐场显示惩罚池
+                if (this.gameMode === 'happy' || this.gameMode === 'happy2v2') {
+                    document.getElementById('basePenalty').textContent = `+${this.basePenalty}`;
+                    document.getElementById('jokerStack').textContent = `×${this.jokerStack}`;
+                }
+
+                // 颜色指示
+                const colorMap = {
+                    'red': '#ff0000',
+                    'blue': '#0000ff',
+                    'green': '#00ff00',
+                    'yellow': '#ffff00'
+                };
+                const currentColorValue = colorMap[this.currentColor] || '#ff0000';
+                document.getElementById('turnArrowCircle').setAttribute('stroke', currentColorValue);
+                document.getElementById('turnArrowTriangle').setAttribute('fill', currentColorValue);
+
+                // 牌堆数量
+                document.getElementById('deckCount').textContent = `剩余: ${this.deck.length}`;
+
+                // 弃牌堆
+                const discardPile = document.getElementById('discardPile');
+                const topCard = this.getTopCard();
+                if (topCard) {
+                    discardPile.innerHTML = this.renderCard(topCard, false);
+                }
+
+                if (this.gameMode === '2v2' || this.gameMode === 'happy2v2') {
+                    // 2v2模式：电脑1（左）、电脑3（右）显示背面，电脑2（上）显示明牌
+                    // 调试模式下显示所有AI明牌
+                    const showDebugCards = this.debugMode && this.debugPanelVisible;
+                    
+                    // 电脑1（ai0）
+                    const ai0 = this.players[1];
+                    const ai0Cards = document.getElementById('ai0Cards');
+                    const ai0Active = this.currentPlayerIndex === 1;
+                    const ai0Skipped = this.skippedPlayerIndex === 1;
+                    document.getElementById('ai0').className = 'ai-player' + (ai0Active ? ' active' : '');
+                    document.getElementById('ai0').querySelector('.ai-name').textContent = ai0.name;
+                    ai0Cards.className = 'ai-cards' + (ai0Skipped ? ' skipped-overlay' : '');
+                    let html0 = '';
+                    if (showDebugCards || ai0.showAllCards) {
+                        ai0.hand.forEach(card => {
+                            html0 += `<div class="teammate-card ${card.color}">${card.getDisplayText()}</div>`;
+                        });
+                    } else {
+                        for (let j = 0; j < ai0.getCardCount(); j++) {
+                            html0 += `<div class="ai-card" style="z-index: ${j}"></div>`;
+                        }
+                        if (ai0.getCardCount() > 0) html0 += `<div class="ai-card-count">${ai0.getCardCount()}</div>`;
+                    }
+                    ai0Cards.innerHTML = html0;
+
+                    // 电脑3（ai2）
+                    const ai2 = this.players[3];
+                    const ai2Cards = document.getElementById('ai2Cards');
+                    const ai2Active = this.currentPlayerIndex === 3;
+                    const ai2Skipped = this.skippedPlayerIndex === 3;
+                    document.getElementById('ai2').className = 'ai-player' + (ai2Active ? ' active' : '');
+                    document.getElementById('ai2').querySelector('.ai-name').textContent = ai2.name;
+                    ai2Cards.className = 'ai-cards' + (ai2Skipped ? ' skipped-overlay' : '');
+                    let html2 = '';
+                    if (showDebugCards || ai2.showAllCards) {
+                        ai2.hand.forEach(card => {
+                            html2 += `<div class="teammate-card ${card.color}">${card.getDisplayText()}</div>`;
+                        });
+                    } else {
+                        for (let j = 0; j < ai2.getCardCount(); j++) {
+                            html2 += `<div class="ai-card" style="z-index: ${j}"></div>`;
+                        }
+                        if (ai2.getCardCount() > 0) html2 += `<div class="ai-card-count">${ai2.getCardCount()}</div>`;
+                    }
+                    ai2Cards.innerHTML = html2;
+
+                    // 电脑2（队友，ai1）显示明牌
+                    document.getElementById('ai1').classList.remove('hidden');
+                    const teammate = this.players[2];
+                    const teammateEl = document.getElementById('ai1');
+                    const isTeammateActive = this.currentPlayerIndex === 2;
+                    const teammateSkipped = this.skippedPlayerIndex === 2;
+                    teammateEl.className = 'teammate-player' + (isTeammateActive ? ' active' : '');
+                    teammateEl.querySelector('.ai-name').textContent = `队友 ${teammate.name} (${teammate.getCardCount()}张)`;
+
+                    const teammateCards = document.getElementById('ai1Cards');
+                    teammateCards.className = 'teammate-cards' + (teammateSkipped ? ' skipped-overlay' : '');
+                    let tHtml = '';
+                    teammate.hand.forEach(card => {
+                        tHtml += `<div class="teammate-card ${card.color}">${card.getDisplayText()}</div>`;
+                    });
+                    teammateCards.innerHTML = tHtml;
+
+                } else {
+                    // 非2v2模式：三个AI都显示背面
+                    document.getElementById('ai1').classList.remove('hidden');
+                    document.getElementById('ai1').className = 'ai-player';
+                    
+                    const showDebugCards = this.debugMode && this.debugPanelVisible;
+                    
+                    for (let i = 0; i < 3; i++) {
+                        const aiCards = document.getElementById(`ai${i}Cards`);
+                        const aiPlayer = this.players[i + 1];
+                        const isActive = this.currentPlayerIndex === i + 1;
+                        const isSkipped = this.skippedPlayerIndex === i + 1;
+                        document.getElementById(`ai${i}`).className = 'ai-player' + (isActive ? ' active' : '');
+                        aiCards.className = 'ai-cards' + (isSkipped ? ' skipped-overlay' : '');
+
+                        let html = '';
+                        if (showDebugCards || aiPlayer.showAllCards) {
+                            aiPlayer.hand.forEach(card => {
+                                html += `<div class="teammate-card ${card.color}">${card.getDisplayText()}</div>`;
+                            });
+                        } else {
+                            const cardCount = aiPlayer.getCardCount();
+                            for (let j = 0; j < cardCount; j++) {
+                                html += `<div class="ai-card" style="z-index: ${j}"></div>`;
+                            }
+                            if (cardCount > 0) {
+                                html += `<div class="ai-card-count">${cardCount}</div>`;
+                            }
+                        }
+                        aiCards.innerHTML = html;
+                    }
+                }
+
+                // 玩家手牌
+                const playerCards = document.getElementById('playerCards');
+                const player = this.players[0];
+                const isPlayerTurn = this.currentPlayerIndex === 0 && !this.aiThinking && 
+                                    !this.waitingForColor && !this.waitingForChallenge && !this.waitingForDumpConfirm && !this.waitingForDrawnCardDecision;
+
+                document.getElementById('playerName').className = 'player-name' + (isPlayerTurn ? ' active' : '');
+                document.querySelector('.player-section').className = 'player-section' + (isPlayerTurn ? ' active' : '');
+
+                // 出牌指示箭头
+                const circle = document.getElementById('turnArrowCircle');
+                const triangle = document.getElementById('turnArrowTriangle');
+                if (this.currentArrowAngle !== undefined) {
+                    triangle.style.transform = `rotate(${this.currentArrowAngle}deg)`;
+                }
+                circle.classList.add('active');
+                triangle.classList.add('active');
+
+                // 被跳过玩家显示
+                const isPlayerSkipped = this.skippedPlayerIndex === 0;
+                playerCards.className = 'player-cards' + (isPlayerSkipped ? ' skipped-overlay' : '');
+
+                let html = '';
+                player.hand.forEach(card => {
+                    const topCard = this.getTopCard();
+                    let canPlay = false;
+                    if (topCard) {
+                        if (this.gameMode === 'classic') {
+                            canPlay = isPlayerTurn && card.isPlayable(topCard, this.currentColor, this.gameMode);
+                        } else {
+                            canPlay = isPlayerTurn && card.isPlayable(topCard, this.currentColor, this.gameMode, this.basePenalty, this.jokerStack);
+                        }
+                    }
+                    html += this.renderCard(card, true, canPlay);
+                });
+                playerCards.innerHTML = html;
+
+            }
+
+            renderCard(card, isPlayer = false, canPlay = false) {
+                const disabledClass = isPlayer && !canPlay ? 'disabled' : '';
+                const onclick = isPlayer && canPlay ? `onclick="game.playCard(0, '${card.id}')"` : '';
+
+                let centerContent = card.getSymbol();
+                let symbolClass = card.type !== CARD_TYPES.NUMBER ? 'symbol' : '';
+                if (card.type === CARD_TYPES.JOKER_BOX || card.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                    symbolClass = 'large';
+                }
+
+                const displayColor = card.displayColor || card.color;
+                
+                let specialMark = '';
+                if (card.type === CARD_TYPES.JOKER_BOX) {
+                    specialMark = '<span class="joker-icon">🤡</span>';
+                } else if (card.type === CARD_TYPES.SAME_COLOR_DUMP) {
+                    specialMark = '<span class="dump-icon">⇊</span>';
+                }
+
+                return `
+                    <div class="card ${displayColor} ${disabledClass}" ${onclick}>
+                        <div class="card-inner">
+                            <span class="card-corner top-left">${card.getDisplayText()}</span>
+                            <span class="card-center ${symbolClass}">${centerContent}</span>
+                            <span class="card-corner bottom-right">${card.getDisplayText()}</span>
+                            ${specialMark}
+                        </div>
+                        ${card.color === 'black' ? '<div class="wild-indicator"></div>' : ''}
+                    </div>
+                `;
+            }
+
+            // 调试模式方法
+            showDebugLogin() {
+                document.getElementById('debugLoginModal').classList.add('show');
+                document.getElementById('debugPassword').value = '';
+                document.getElementById('debugLoginError').style.display = 'none';
+            }
+
+            hideDebugLogin() {
+                document.getElementById('debugLoginModal').classList.remove('show');
+            }
+
+            verifyDebugPassword() {
+                const password = document.getElementById('debugPassword').value;
+                if (password === this.debugPassword) {
+                    this.debugMode = true;
+                    this.debugAIEnabled = false;
+                    this.hideDebugLogin();
+                    this.showDebugPanel();
+                    this.showMessage('调试模式已启用，AI已禁用');
+                } else {
+                    document.getElementById('debugLoginError').style.display = 'block';
+                }
+            }
+
+            showDebugPanel() {
+                this.debugPanelVisible = true;
+                document.getElementById('debugPanel').style.display = 'block';
+                this.updateDebugPanel();
+            }
+
+            hideDebugPanel() {
+                this.debugPanelVisible = false;
+                document.getElementById('debugPanel').style.display = 'none';
+            }
+
+            toggleDebugPanel() {
+                if (this.debugPanelVisible) {
+                    this.hideDebugPanel();
+                } else {
+                    this.showDebugPanel();
+                }
+            }
+
+            updateDebugPanel() {
+                if (!this.debugMode || !this.debugPanelVisible) return;
+
+                // 更新游戏状态显示
+                const stateDisplay = document.getElementById('debugStateDisplay');
+                stateDisplay.innerHTML = `
+                    <div><span class="label">游戏模式:</span> <span class="value">${this.gameMode}</span></div>
+                    <div><span class="label">当前玩家:</span> <span class="value">${this.players[this.currentPlayerIndex]?.name || '无'}</span></div>
+                    <div><span class="label">当前颜色:</span> <span class="value">${this.currentColor}</span></div>
+                    <div><span class="label">方向:</span> <span class="value">${this.direction === 1 ? '顺时针' : '逆时针'}</span></div>
+                    <div><span class="label">AI状态:</span> <span class="value">${this.debugAIEnabled ? '启用' : '禁用'}</span></div>
+                    ${this.gameMode.includes('happy') ? `
+                        <div><span class="label">基础惩罚:</span> <span class="value">+${this.basePenalty}</span></div>
+                        <div><span class="label">小丑层数:</span> <span class="value">×${this.jokerStack}</span></div>
+                    ` : ''}
+                `;
+
+                // 更新玩家手牌显示
+                const handsDisplay = document.getElementById('debugPlayerHands');
+                let handsHtml = '';
+                this.players.forEach((player, index) => {
+                    handsHtml += `
+                        <div class="debug-player-info">
+                            <div class="player-name">${player.name} (${player.hand.length}张)${player.isAI && !this.debugAIEnabled ? ' [AI已禁用]' : ''}</div>
+                            <div class="debug-card-list">
+                                ${player.hand.map(card => `
+                                    <span class="debug-card ${card.color === 'black' ? 'black' : card.color}" 
+                                          onclick="game.debugSelectCard(${index}, '${card.id}')">
+                                        ${card.getDisplayText()}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                });
+                handsDisplay.innerHTML = handsHtml;
+
+                // 更新玩家选择下拉框
+                const playerSelect = document.getElementById('debugPlayerSelect');
+                const drawPlayerSelect = document.getElementById('debugDrawPlayerSelect');
+                const specDrawPlayerSelect = document.getElementById('debugSpecDrawPlayerSelect');
+                let optionsHtml = '';
+                this.players.forEach((player, index) => {
+                    optionsHtml += `<option value="${index}">${player.name}</option>`;
+                });
+                playerSelect.innerHTML = optionsHtml;
+                drawPlayerSelect.innerHTML = optionsHtml;
+                specDrawPlayerSelect.innerHTML = optionsHtml;
+
+                // 更新卡牌选择下拉框
+                this.updateDebugCardSelect();
+            }
+
+            updateDebugCardSelect() {
+                const playerIndex = parseInt(document.getElementById('debugPlayerSelect').value);
+                const cardSelect = document.getElementById('debugCardSelect');
+                const player = this.players[playerIndex];
+                
+                if (!player) {
+                    cardSelect.innerHTML = '<option>无卡牌</option>';
+                    return;
+                }
+
+                let optionsHtml = '';
+                player.hand.forEach(card => {
+                    const colorName = card.color === 'black' ? '黑' : 
+                                     card.color === 'red' ? '红' : 
+                                     card.color === 'yellow' ? '黄' : 
+                                     card.color === 'green' ? '绿' : '蓝';
+                    optionsHtml += `<option value="${card.id}">${colorName}${card.getDisplayText()}</option>`;
+                });
+                cardSelect.innerHTML = optionsHtml || '<option>无卡牌</option>';
+            }
+
+            debugSelectCard(playerIndex, cardId) {
+                document.getElementById('debugPlayerSelect').value = playerIndex;
+                this.updateDebugCardSelect();
+                document.getElementById('debugCardSelect').value = cardId;
+            }
+
+            debugPlaySelectedCard() {
+                const playerIndex = parseInt(document.getElementById('debugPlayerSelect').value);
+                const cardId = document.getElementById('debugCardSelect').value;
+                
+                if (!cardId || cardId === '无卡牌') {
+                    this.showMessage('请先选择一张牌');
+                    return;
+                }
+
+                const player = this.players[playerIndex];
+                const card = player.hand.find(c => c.id === cardId);
+                
+                if (!card) {
+                    this.showMessage('卡牌不存在');
+                    return;
+                }
+
+                // 设置当前玩家
+                this.currentPlayerIndex = playerIndex;
+
+                // 如果是黑色牌，需要选择颜色
+                if (card.color === 'black') {
+                    this.waitingForColor = true;
+                    this.pendingCard = card;
+                    this.pendingPlayerIndex = playerIndex;
+                    this.showColorModal();
+                    this.showMessage(`请为 ${card.getDisplayText()} 选择颜色`);
+                } else {
+                    this.executePlayCard(playerIndex, cardId, null, true);
+                    this.updateDebugPanel();
+                }
+            }
+
+            debugSkipTurn() {
+                this.nextTurn();
+                this.updateDebugPanel();
+            }
+
+            debugDrawCards() {
+                const playerIndex = parseInt(document.getElementById('debugDrawPlayerSelect').value);
+                const count = parseInt(document.getElementById('debugDrawCount').value) || 1;
+                
+                const player = this.players[playerIndex];
+                for (let i = 0; i < count; i++) {
+                    player.addCard(this.drawCard());
+                }
+                
+                this.showMessage(`${player.name} 摸了 ${count} 张牌`);
+                this.updateDebugPanel();
+                this.render();
+            }
+
+            debugDrawSpecificCard() {
+                const playerIndex = parseInt(document.getElementById('debugSpecDrawPlayerSelect').value);
+                const color = document.getElementById('debugSpecColorSelect').value;
+                const type = document.getElementById('debugSpecTypeSelect').value;
+                const number = parseInt(document.getElementById('debugSpecNumberSelect').value);
+                
+                const player = this.players[playerIndex];
+                
+                let card;
+                if (type === 'number') {
+                    card = new Card(color, CARD_TYPES.NUMBER, number);
+                } else if (type === 'wild' || type === 'wild4' || type === 'jokerBox') {
+                    card = new Card('black', type);
+                } else if (type === 'sameColorDump') {
+                    card = new Card(color, CARD_TYPES.SAME_COLOR_DUMP);
+                } else {
+                    card = new Card(color, type);
+                }
+                
+                player.addCard(card);
+                
+                const colorNames = { red: '红', yellow: '黄', green: '绿', blue: '蓝', black: '黑' };
+                const typeNames = {
+                    number: `${colorNames[color]}${number}`,
+                    skip: `${colorNames[color]}跳过`,
+                    reverse: `${colorNames[color]}反转`,
+                    draw2: `${colorNames[color]}+2`,
+                    wild: '变色',
+                    wild4: '+4',
+                    jokerBox: '小丑盒',
+                    sameColorDump: `${colorNames[color]}同色全出`
+                };
+                
+                this.showMessage(`已为 ${player.name} 创建 ${typeNames[type]}`);
+                this.updateDebugPanel();
+                this.render();
+            }
+
+            debugNextPlayer() {
+                this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+                this.updateDebugPanel();
+                this.render();
+            }
+
+            debugPrevPlayer() {
+                this.currentPlayerIndex = (this.currentPlayerIndex - 1 + this.players.length) % this.players.length;
+                this.updateDebugPanel();
+                this.render();
+            }
+
+            debugEndGame() {
+                this.gameOver = true;
+                this.showMessage('游戏已结束（调试模式）');
+                this.updateDebugPanel();
+            }
+
+            debugToggleAI() {
+                this.debugAIEnabled = !this.debugAIEnabled;
+                this.showMessage(`AI已${this.debugAIEnabled ? '启用' : '禁用'}`);
+                this.updateDebugPanel();
+            }
+        }
+
+        const game = new UNOGame();
+
+        document.getElementById('debugPlayerSelect').addEventListener('change', function() {
+            game.updateDebugCardSelect();
+        });
+
+        document.getElementById('debugPassword').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                game.verifyDebugPassword();
+            }
+        });
+
+        // 调试面板拖动功能
+        (function() {
+            const panel = document.getElementById('debugPanel');
+            let isDragging = false;
+            let startX, startY, startLeft, startTop;
+
+            panel.addEventListener('mousedown', function(e) {
+                if (e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT' || 
+                    e.target.tagName === 'INPUT' || e.target.tagName === 'OPTION' ||
+                    e.target.classList.contains('debug-card')) {
+                    return;
+                }
+                
+                isDragging = true;
+                panel.classList.add('dragging');
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                
+                const rect = panel.getBoundingClientRect();
+                startLeft = rect.left;
+                startTop = rect.top;
+                
+                e.preventDefault();
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+                
+                let newLeft = startLeft + deltaX;
+                let newTop = startTop + deltaY;
+                
+                const panelWidth = panel.offsetWidth;
+                const panelHeight = panel.offsetHeight;
+                const windowWidth = window.innerWidth;
+                const windowHeight = window.innerHeight;
+                
+                newLeft = Math.max(0, Math.min(newLeft, windowWidth - panelWidth));
+                newTop = Math.max(0, Math.min(newTop, windowHeight - panelHeight));
+                
+                panel.style.left = newLeft + 'px';
+                panel.style.top = newTop + 'px';
+                panel.style.right = 'auto';
+            });
+
+            document.addEventListener('mouseup', function() {
+                if (isDragging) {
+                    isDragging = false;
+                    panel.classList.remove('dragging');
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

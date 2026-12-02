@@ -1,0 +1,6 @@
+node_modules/
+screenshots/
+.tmp-jsdom*/
+accounts.json
+accounts.json.tmp
+.acl-recovery/
