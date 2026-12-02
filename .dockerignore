@@ -1,0 +1,11 @@
+.git
+.gitignore
+node_modules
+test
+screenshots
+accounts.json
+accounts.json.tmp
+.tmp-jsdom*
+.acl-recovery
+Dockerfile
+docker-compose.yml

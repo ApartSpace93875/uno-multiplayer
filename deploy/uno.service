@@ -1,0 +1,27 @@
+[Unit]
+Description=UNO Multiplayer Server
+Documentation=https://github.com/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=uno
+Group=uno
+WorkingDirectory=/opt/uno
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOST=0.0.0.0
+Environment=ACCOUNTS_FILE=/opt/uno/data/accounts.json
+ExecStart=/usr/bin/node /opt/uno/server.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+# 基础加固
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

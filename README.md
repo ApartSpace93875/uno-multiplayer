@@ -124,3 +124,84 @@ node test/browser.e2e.js      # 会输出大厅/房间/对局/结算截图到 sc
 - 观战者可以看到所有人的手牌，但无法参与对局；请自行避免语音报牌。
 - 界面不提供“离开房间”按钮，关闭/刷新页面即退出；房主退出会自动转移房主，最后一名人类离开后房间解散。
 - 前端只根据服务端下发的 `playableCardIds` 高亮可出牌，不做任何规则判断。
+
+
+## 部署到服务器运行
+
+服务端是**零第三方依赖**的纯 Node.js 程序（HTTP + WebSocket 同一端口），以下任一方式即可在服务器上长期运行。
+
+### 环境变量
+
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `PORT` | `3000` | 监听端口 |
+| `HOST` | `0.0.0.0` | 监听地址，服务器部署保持默认 |
+| `ACCOUNTS_FILE` | `./accounts.json` | 账号数据文件路径，容器/服务部署建议指向持久化目录 |
+| `UNO_SPEED` | `1` | 游戏节奏倍率 |
+| `SESSION_GRACE_MS` | `30000` | 断线重连宽限时长 |
+| `MATCH_WAIT_MS` | `10000` | 排位匹配等待时长 |
+| `REGISTRATION_IP_LIMIT` | `1` | 同一 IP 网段可注册账号数 |
+| `REGISTRATION_IP_PREFIX` | `32` | 注册限流统计的 IP 前缀长度 |
+| `SUPERADMIN_PASSWORD` | 内置默认 | 首次初始化时超级管理员 `guzixi` 的密码，**公网部署前务必设置** |
+
+健康检查端点：`GET /health`；服务信息：`GET /api/info`。
+
+### 方式一：Docker / docker compose（推荐）
+
+```bash
+git clone <仓库地址> uno && cd uno
+docker compose up -d --build
+docker compose logs -f        # 查看日志
+```
+
+- 账号数据挂在 `uno-data` 卷（容器内 `/app/data`），重建容器不丢档。
+- 若不用 compose：`docker build -t uno-multiplayer . && docker run -d --name uno -p 3000:3000 -v uno-data:/app/data --restart unless-stopped uno-multiplayer`
+
+### 方式二：systemd 直接托管（裸机 / VPS，无 Docker）
+
+```bash
+# 1. 安装 Node.js 18+（此处以 NodeSource 为例）
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# 2. 部署代码
+sudo useradd -r -s /usr/sbin/nologin uno || true
+sudo mkdir -p /opt/uno/data && sudo chown -R uno:uno /opt/uno
+sudo git clone <仓库地址> /opt/uno
+sudo chown -R uno:uno /opt/uno
+
+# 3. 注册服务
+sudo cp /opt/uno/deploy/uno.service /etc/systemd/system/uno.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now uno
+
+# 4. 查看状态与日志
+systemctl status uno
+journalctl -u uno -f
+```
+
+### 方式三：临时前台运行 / 快速验证
+
+```bash
+PORT=3000 ACCOUNTS_FILE=./data/accounts.json node server.js
+```
+
+### 上线注意事项
+
+1. **账号库不入库**：`accounts.json` 含用户名、密码哈希与积分，已在 `.gitignore` 与 `.dockerignore` 中排除，只随服务器本地/数据卷持久化。
+2. **放行端口**：云服务器安全组需放行对应 TCP 端口（默认 3000），否则只能本机访问。
+3. **反向代理必须支持 WebSocket**：如用 Nginx 暴露 80/443，需要升级头：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 3600s;
+}
+```
+
+4. **HTTPS**：通过 Nginx / Caddy 终结 TLS 即可，应用本身无需改造。
+5. **更新版本**：`git pull` 后，Docker 方式执行 `docker compose up -d --build`，systemd 方式执行 `sudo systemctl restart uno`。
