@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO · 选择模式</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #1c2740 0%, #0b0f18 55%, #05070c 100%);
+    color: #e8eefc; padding: 24px;
+  }
+  main { width: min(680px, 100%); }
+  h1 { font-size: 44px; margin: 0 0 6px; letter-spacing: 3px; }
+  h1 span { color: #ff5d5d; }
+  .sub { margin: 0 0 28px; color: #8a97b0; font-size: 15px; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 14px; padding: 20px 22px; margin-bottom: 14px;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: rgba(255,93,93,.55); background: rgba(255,93,93,.07); }
+  .card strong { display: block; font-size: 19px; margin-bottom: 6px; }
+  .card span { color: #93a1b8; font-size: 14px; line-height: 1.6; }
+  .disabled { opacity: .55; pointer-events: none; }
+  .note { margin-top: 22px; color: #6f7c92; font-size: 13px; line-height: 1.7; }
+  code { background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>U<span>N</span>O</h1>
+  <p class="sub">选择一种玩法</p>
+
+  <a class="card" href="./game.html">
+    <strong>单机版 · 人机对战</strong>
+    <span>纯前端运行，无需服务器与账号，点开即玩。规则引擎与联机版一致。</span>
+  </a>
+
+  <a class="card" id="online-card" href="#">
+    <strong>联机版 · 多人房间</strong>
+    <span>账号登录、房间与座位、排位匹配、观战、断线重连，由独立 Node 服务器承载。</span>
+  </a>
+
+  <p class="note">
+    本页由 GitHub Pages 托管，只能运行静态页面，因此单机版可在此直接游玩。<br>
+    联机版需要常驻的 Node 服务与 WebSocket，运行在独立托管平台；免费实例长时间无访问会休眠，首次进入需等待唤醒。
+  </p>
+</main>
+<script>
+  // 联机版地址在部署后由构建脚本注入；未注入时保持禁用态
+  fetch('./online-url.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || !d.url) return;
+    var a = document.getElementById('online-card');
+    a.href = d.url; a.removeAttribute('id');
+  }).catch(function () {});
+</script>
+</body>
+</html>
